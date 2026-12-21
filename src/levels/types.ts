@@ -159,7 +159,7 @@ export const CERTIFICATIONS: CertificationMeta[] = [
       'Multi-zone climate control',
       'Distributed production facility',
     ],
-    playable: false,
+    playable: true,
   },
   {
     index: 8,

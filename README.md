@@ -63,12 +63,18 @@ npm run build     # typecheck + production build
   attempts, thermal disconnects, elevator rescue, pump isolation,
   inspection-failure suspension, sensor-disagreement fallback, and
   severity-classifying self-recovery.
+- **Certification 07 — Complex Systems** ✅ levels 61–70: shared-resource
+  coordination inside one EFSM — a two-lane intersection with clearance
+  timing, a robot-fleet dispatcher, a two-car elevator bank, factory
+  station routing, triage allocation with critical preemption, demand-band
+  pump networks, priority baggage sorting, a three-stage conveyor mine,
+  multi-zone climate allocation, and a distributed two-cell facility.
 - **Sandbox Laboratory** ✅ — freeform bench with manual event injection.
 - **Phase 5 — Presentation polish** partial: signal-palette styling per the
   art bible, wire flow animation during simulation, synthesized UI sounds
   (WebAudio, no assets), reduced-motion support. Menu/campaign/briefing
   screens included.
-- **Phases 6–7** (Certifications 07–10, concurrency, community) — planned;
+- **Phases 6–7** (Certifications 08–10, concurrency, community) — planned;
   campaign map shows all ten certifications with locked levels pending.
 
 ## Architecture
