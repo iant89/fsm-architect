@@ -54,12 +54,16 @@ npm run build     # typecheck + production build
 - **Certification 04 — Time & Scheduling** ✅ levels 31–40: virtual-clock
   timers throughout — hold-open delays, exit countdowns, inactivity
   watchdogs, retry backoff with attempt limits, and staged shutdowns.
+- **Certification 05 — Data & Memory** ✅ levels 41–50: declared variables
+  with exact-value contracts — balances, combination progress, occupancy
+  and stock counters, lockout streaks, dual fuel meters, and a running
+  sensor average tracked as a signed balance.
 - **Sandbox Laboratory** ✅ — freeform bench with manual event injection.
 - **Phase 5 — Presentation polish** partial: signal-palette styling per the
   art bible, wire flow animation during simulation, synthesized UI sounds
   (WebAudio, no assets), reduced-motion support. Menu/campaign/briefing
   screens included.
-- **Phases 6–7** (Certifications 05–10, concurrency, community) — planned;
+- **Phases 6–7** (Certifications 06–10, concurrency, community) — planned;
   campaign map shows all ten certifications with locked levels pending.
 
 ## Architecture

@@ -123,7 +123,7 @@ export const CERTIFICATIONS: CertificationMeta[] = [
       'Sensor running average',
       'Warehouse inventory distribution',
     ],
-    playable: false,
+    playable: true,
   },
   {
     index: 6,
