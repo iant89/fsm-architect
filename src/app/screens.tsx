@@ -3,7 +3,7 @@
  */
 
 import { CERTIFICATIONS } from '../levels/types';
-import { CERT01_LEVELS, getLevel } from '../levels/certification-01';
+import { ALL_LEVELS, getLevel } from '../levels';
 import { isLevelUnlocked, type Progress } from '../persistence/storage';
 import { useSettings } from './settings';
 import {
@@ -119,8 +119,8 @@ export function CampaignScreen({
   onBack: () => void;
   onOpenLevel: (levelId: number) => void;
 }) {
-  const cert1Passed = CERT01_LEVELS.filter((l) => progress.levels[l.id]?.passed).length;
-  const totalBest = CERT01_LEVELS.reduce((sum, l) => sum + (progress.levels[l.id]?.bestScore ?? 0), 0);
+  const playablePassed = ALL_LEVELS.filter((l) => progress.levels[l.id]?.passed).length;
+  const totalBest = ALL_LEVELS.reduce((sum, l) => sum + (progress.levels[l.id]?.bestScore ?? 0), 0);
 
   return (
     <div className="screen-page">
@@ -128,7 +128,7 @@ export function CampaignScreen({
         <button type="button" className="btn btn-ghost btn-small" onClick={onBack}>← Menu</button>
         <div>
           <h1>Campaign</h1>
-          <p className="page-sub">Certification 01 · {cert1Passed}/10 jobs passed · best scores total {totalBest}/10000</p>
+          <p className="page-sub">{playablePassed}/{ALL_LEVELS.length} jobs passed · best scores total {totalBest}/{ALL_LEVELS.length * 1000}</p>
         </div>
       </header>
 
@@ -220,7 +220,7 @@ export function BriefingScreen({
         <div>
           <h1>Level {String(levelId).padStart(3, '0')} — {level.title}</h1>
           <p className="page-sub">
-            Certification 0{level.certification} · Basic Operations · pass at {level.passScore}/1000
+            Certification {String(level.certification).padStart(2, '0')} · {CERTIFICATIONS[level.certification - 1]?.title} · pass at {level.passScore}/1000
             {prog?.passed ? ` · best ${prog.bestScore} (${prog.medal})` : ''}
           </p>
         </div>
@@ -245,7 +245,18 @@ export function BriefingScreen({
               {level.catalogs.events.map((ev) => (
                 <li key={ev.name}>
                   <span className="signal-dot event" />
-                  <span><strong>{ev.label}</strong>{ev.description ? <em> — {ev.description}</em> : null}</span>
+                  <span>
+                    <strong>{ev.label}</strong>{ev.description ? <em> — {ev.description}</em> : null}
+                    {ev.payloadFields && ev.payloadFields.length > 0 && (
+                      <span className="payload-fields">
+                        {ev.payloadFields.map((f) => (
+                          <span key={f.name} className="payload-chip">
+                            {f.name}: {f.type === 'enum' ? (f.values ?? []).join(' | ') : f.type}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>

@@ -41,10 +41,13 @@ npm run build     # typecheck + production build
   observed-vs-expected without prescribing wiring, and 1,000-point scoring
   (correctness 400 · edge 150 · recovery 150 · safety 150 · efficiency 100 ·
   structure 50). Safety violations cap the score below 500.
-- **Phase 4 — First ten levels** ✅
-  Certification 01 *Basic Operations* fully authored (briefs, catalogs,
-  acceptance criteria, hints, hidden behavioral contracts). Tests prove every
-  level is solvable and that alternate topologies pass.
+- **Phase 4 — First levels** ✅
+  Certification 01 *Basic Operations* (levels 1–10) and Certification 02
+  *Conditional Logic* (levels 11–20: payload guards, variables, chained
+  conditions) fully authored — briefs, catalogs, acceptance criteria, hints,
+  hidden behavioral contracts. Tests prove every level is solvable and that
+  alternate topologies pass. Editor panels collapse into toggleable drawers
+  on narrow screens.
 - **Sandbox Laboratory** ✅ — freeform bench with manual event injection.
 - **Phase 5 — Presentation polish** partial: signal-palette styling per the
   art bible, wire flow animation during simulation, synthesized UI sounds

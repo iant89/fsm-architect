@@ -24,7 +24,7 @@ import { Inspector } from './inspector';
 import { TopBar } from './topbar';
 import { PlaybackDock } from './playback';
 import { ResultsModal } from './results';
-import { NODE_META } from '../components/icons';
+import { IconPanelLeft, IconPanelRight, NODE_META } from '../components/icons';
 
 interface EditorScreenProps {
   levelId: number | null; // null = sandbox
@@ -68,6 +68,35 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
   const [gridVariant, setGridVariant] = useState<'lines' | 'dots'>('lines');
   const [spacePan, setSpacePan] = useState(false);
   const readyRef = useRef(false);
+
+  /* Mobile drawers: below 900px the palette/inspector become overlay panels. */
+  const [leftOpen, setLeftOpen] = useState(false);
+  const [rightOpen, setRightOpen] = useState(false);
+  const toggleLeft = useCallback(() => {
+    setLeftOpen((v) => !v);
+    setRightOpen(false);
+  }, []);
+  const toggleRight = useCallback(() => {
+    setRightOpen((v) => !v);
+    setLeftOpen(false);
+  }, []);
+  const closePanels = useCallback(() => {
+    setLeftOpen(false);
+    setRightOpen(false);
+  }, []);
+
+  /* On narrow screens, selecting something reveals its inspector. */
+  const selectedId = useEditorStore((s) => {
+    const n = s.nodes.find((x) => x.selected);
+    const e = s.edges.find((x) => x.selected);
+    return n?.id ?? e?.id ?? null;
+  });
+  useEffect(() => {
+    if (selectedId && window.innerWidth <= 900) {
+      setRightOpen(true);
+      setLeftOpen(false);
+    }
+  }, [selectedId]);
 
   /* load level graph on mount */
   useEffect(() => {
@@ -126,6 +155,8 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
         removeSelection();
+      } else if (e.key === 'Escape') {
+        closePanels();
       }
     };
     const up = (e: KeyboardEvent) => {
@@ -137,7 +168,7 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [undo, redo, duplicateSelected, removeSelection]);
+  }, [undo, redo, duplicateSelected, removeSelection, closePanels]);
 
   const onDrop = useCallback(
     (e: React.DragEvent) => {
@@ -146,6 +177,7 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
       if (!kind) return;
       const pos = screenToFlowPosition({ x: e.clientX, y: e.clientY });
       addNode(kind as never, { x: snap(pos.x) - 60, y: snap(pos.y) - 30 });
+      setLeftOpen(false);
     },
     [addNode, screenToFlowPosition],
   );
@@ -169,8 +201,29 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
         onToggleGrid={() => setGridVariant((g) => (g === 'lines' ? 'dots' : 'lines'))}
       />
       <div className="editor-main">
-        <Palette />
+        <Palette className={leftOpen ? 'open' : ''} onPlaced={() => setLeftOpen(false)} />
         <div className="canvas-wrap">
+          {(leftOpen || rightOpen) && (
+            <button type="button" className="panel-backdrop" onClick={closePanels} aria-label="Close panel" />
+          )}
+          <button
+            type="button"
+            className="panel-toggle left"
+            onClick={toggleLeft}
+            aria-label="Toggle node palette"
+            title="Node palette"
+          >
+            <IconPanelLeft size={19} />
+          </button>
+          <button
+            type="button"
+            className="panel-toggle right"
+            onClick={toggleRight}
+            aria-label="Toggle inspector panel"
+            title="Inspector"
+          >
+            <IconPanelRight size={19} />
+          </button>
           <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
             <defs>
               {(
@@ -246,7 +299,7 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
           <PlaybackDock />
           {notice && <div className="editor-notice">{notice}</div>}
         </div>
-        <Inspector />
+        <Inspector className={rightOpen ? 'open' : ''} />
       </div>
       <StatusBar sandbox={sandbox} />
       <ResultsModal

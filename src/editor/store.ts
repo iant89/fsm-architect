@@ -40,7 +40,7 @@ import type {
 } from '../fsm/model/types';
 import { defaultNodeData, uid } from '../fsm/model/types';
 import type { LevelDef } from '../levels/types';
-import { SANDBOX_CATALOGS, getLevel } from '../levels/certification-01';
+import { SANDBOX_CATALOGS, getLevel } from '../levels';
 import { loadGraph, recordResult, saveGraph } from '../persistence/storage';
 import { sfx } from '../effects/sound';
 

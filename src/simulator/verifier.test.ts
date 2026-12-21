@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compileGraph } from '../fsm/compiler/compile';
-import { getLevel } from '../levels/certification-01';
+import { getLevel } from '../levels';
 import type { LevelDef } from '../levels/types';
 import type { EditorGraph } from '../fsm/model/types';
 import { verifyMachine } from './verifier/verifier';

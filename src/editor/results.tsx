@@ -5,7 +5,7 @@
  */
 
 import { useEditorStore } from './store';
-import { getLevel } from '../levels/certification-01';
+import { getLevel } from '../levels';
 import {
   IconAlert,
   IconCheck,
