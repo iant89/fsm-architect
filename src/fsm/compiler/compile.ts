@@ -47,6 +47,8 @@ export interface CompiledStateInfo {
 }
 
 export interface CompiledTransition {
+  /** Stable id derived from the wiring (source, event, target, path edges) (§16). */
+  id: string;
   from: string;
   /** Trigger event name, or '*' for "any event" (lowest priority). */
   event: string;
@@ -56,6 +58,8 @@ export interface CompiledTransition {
   /** Intermediate node ids along the path (trace highlighting). */
   via: string[];
   edgeIds: string[];
+  /** Resolution priority: explicit event wires beat wildcards (§9.3). */
+  priority: number;
 }
 
 export interface CompiledMachine {
@@ -241,6 +245,7 @@ export function compileGraph(
               ? v.guard[0]
               : { kind: 'and', exprs: v.guard };
         transitions.push({
+          id: `${r.id}|${trigger}|${v.to}|${v.edgeIds.join('>')}`,
           from: r.id,
           event: trigger,
           guard,
@@ -248,6 +253,7 @@ export function compileGraph(
           to: v.to,
           via: v.via,
           edgeIds: v.edgeIds,
+          priority: trigger === '*' ? 0 : 1,
         });
       }
     }
@@ -362,6 +368,15 @@ export function compileGraph(
       case 'startTimer':
         if (!Number.isInteger(a.duration) || a.duration < 1)
           err('invalid-timer-duration', `"${node.data.name}": timer duration must be a positive whole number of ticks.`, node.id);
+        break;
+      case 'reserveResource':
+      case 'releaseResource':
+        if (!a.resource.trim())
+          err('empty-resource', `"${node.data.name}": resource name must not be empty.`, node.id);
+        break;
+      case 'recordResult':
+        if (!a.result.trim())
+          err('empty-result', `"${node.data.name}": result label must not be empty.`, node.id);
         break;
       default:
         break;

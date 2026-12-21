@@ -22,7 +22,10 @@ function useNodeFlags(id: string) {
       const dimmed = pb.active && !isActiveState && !isActiveNode;
       const issues = s.issuesByNode[id] ?? [];
       const hasError = issues.some((i) => i.severity === 'error');
-      return { isActiveState, isActiveNode, dimmed, issueCount: issues.length, hasError };
+      // Fault marker (§11.3): the current trace entry is a runtime fault here.
+      const cur = pb.active ? pb.trace[pb.index] : undefined;
+      const hasFault = !!cur && cur.type === 'fault' && cur.stateId === id;
+      return { isActiveState, isActiveNode, dimmed, issueCount: issues.length, hasError, hasFault };
     }),
   );
 }
@@ -57,6 +60,7 @@ function NodeShell({ id, data, selected, subtitle, chip, children }: ShellProps)
     flags.isActiveState ? 'sim-active-state' : '',
     flags.isActiveNode && !flags.isActiveState ? 'sim-active-node' : '',
     flags.dimmed ? 'sim-dimmed' : '',
+    flags.hasFault ? 'sim-fault' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -73,6 +77,13 @@ function NodeShell({ id, data, selected, subtitle, chip, children }: ShellProps)
         </span>
       </div>
       {chip && <div className="fsm-node-chip"><span className="fsm-node-chip-dot" />{chip}</div>}
+      {data.description && data.description.trim() !== '' && (
+        <span className="node-comment-badge" title={data.description}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+        </span>
+      )}
       <IssueBadge count={flags.issueCount} hasError={flags.hasError} />
       {children}
     </div>

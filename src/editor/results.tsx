@@ -34,6 +34,7 @@ export function ResultsModal({ onNextLevel, onExitToCampaign }: ResultsModalProp
   const result = useEditorStore((s) => s.lastResult);
   const level = useEditorStore((s) => s.level);
   const setResultsOpen = useEditorStore((s) => s.setResultsOpen);
+  const setInspectionOpen = useEditorStore((s) => s.setInspectionOpen);
   const simulateScenario = useEditorStore((s) => s.simulateScenario);
   const diagnostics = useEditorStore((s) => s.issues);
 
@@ -43,6 +44,17 @@ export function ResultsModal({ onNextLevel, onExitToCampaign }: ResultsModalProp
   const firstFailedScenario = result.scenarioResults.find((s) => !s.passed)?.name;
   const passedCount = result.requirementResults.filter((r) => r.passed).length;
   const totalReqs = result.requirementResults.length;
+
+  const w = level.weights ?? {};
+  const maxOf: Record<string, number> = {
+    correctness: w.standard ?? 400,
+    edgeCases: w.edge ?? 150,
+    recovery: w.recovery ?? 150,
+    safety: w.safety ?? 150,
+    efficiency: w.efficiency ?? 100,
+    structure: w.structure ?? 50,
+  };
+  const maxTotal = Object.values(maxOf).reduce((a, b) => a + b, 0);
 
   const heading = result.safetyViolation
     ? 'Safety Violation'
@@ -73,7 +85,7 @@ export function ResultsModal({ onNextLevel, onExitToCampaign }: ResultsModalProp
           <h2>{heading}</h2>
           <div className="results-score">
             <span className="results-score-num">{result.score}</span>
-            <span className="results-score-max">/ 1000</span>
+            <span className="results-score-max">/ {maxTotal}</span>
           </div>
           <span className={`medal-chip medal-${result.medal.toLowerCase().replace(/\s+/g, '-')}`}>
             {result.medal}
@@ -91,15 +103,44 @@ export function ResultsModal({ onNextLevel, onExitToCampaign }: ResultsModalProp
         <div className="results-breakdown">
           {BREAKDOWN_ROWS.map((row) => {
             const value = result.breakdown[row.key];
+            const max = maxOf[row.key] ?? row.max;
             return (
               <div key={row.key} className="breakdown-row">
                 <span className="breakdown-label">{row.label}</span>
-                <span className="breakdown-bar"><span style={{ width: `${(value / row.max) * 100}%` }} /></span>
-                <span className="breakdown-val mono">{value}<span className="breakdown-max">/{row.max}</span></span>
+                <span className="breakdown-bar"><span style={{ width: `${Math.min(100, (value / Math.max(1, max)) * 100)}%` }} /></span>
+                <span className="breakdown-val mono">{value}<span className="breakdown-max">/{max}</span></span>
               </div>
             );
           })}
         </div>
+
+        {result.challenges.length > 0 && (
+          <div className="results-mastery">
+            <div className="req-group-title">Challenge Mode (§4.4)</div>
+            <div className="mastery-grid">
+              {result.challenges.map((c) => (
+                <div key={c.id} className={`mastery-chip ${c.passed ? 'achieved' : ''}`} title={c.detail}>
+                  <span className="mastery-icon">{c.passed ? <IconCheck size={12} /> : <IconX size={12} />}</span>
+                  <span>{c.label} — {c.detail}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {result.mastery.length > 0 && (
+          <div className="results-mastery">
+            <div className="req-group-title">Mastery challenges</div>
+            <div className="mastery-grid">
+              {result.mastery.map((m) => (
+                <div key={m.id} className={`mastery-chip ${m.achieved ? 'achieved' : ''}`} title={m.detail ?? m.label}>
+                  <span className="mastery-icon">{m.achieved ? <IconCheck size={12} /> : <IconX size={12} />}</span>
+                  <span>{m.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="results-reqs">
           {level.scenarios.map((sc) => {
@@ -140,6 +181,17 @@ export function ResultsModal({ onNextLevel, onExitToCampaign }: ResultsModalProp
         <div className="results-actions">
           <button type="button" className="btn btn-ghost" onClick={() => setResultsOpen(false)}>
             Keep designing
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              setResultsOpen(false);
+              setInspectionOpen(true);
+            }}
+            title="Inspect coverage, variable history and failure traces"
+          >
+            Inspect
           </button>
           {firstFailedScenario && (
             <button type="button" className="btn btn-simulate" onClick={replayFailure}>

@@ -2,10 +2,14 @@ import type { Catalogs, EditorGraph, NodeKind } from '../fsm/model/types';
 import type { ScenarioDef } from '../simulator/verifier/verifier';
 
 /** A playable job (spec §14.1). Hidden contract lives in `scenarios`. */
+export type Difficulty = 1 | 2 | 3 | 4 | 5;
+
 export interface LevelDef {
   id: number;
   title: string;
   certification: number;
+  /** Difficulty band (spec §14.1): 1 easiest … 5 hardest. Derived from the certification band if omitted. */
+  difficulty?: Difficulty;
   /** Plain-language desired end result + observable required steps (§14.2). */
   endResult: string;
   steps: string[];
@@ -18,6 +22,8 @@ export interface LevelDef {
   passScore: number;
   /** Expected node count for the efficiency score (§12). */
   parNodes: number;
+  /** Optional per-level scoring weights (§14.1); omitted fields use the 1,000-pt model. */
+  weights?: import('../simulator/verifier/verifier').ScoreWeights;
   /** Three hint levels (§12.4) — never prescribe wiring. */
   hints: [string, string, string];
   scenarios: ScenarioDef[];
@@ -216,3 +222,22 @@ export const CERTIFICATIONS: CertificationMeta[] = [
     playable: true,
   },
 ];
+
+/** Difficulty band for a certification (1–5 ascending). */
+export function defaultDifficultyForCertification(certification: number): Difficulty {
+  const band = Math.ceil(Math.min(10, Math.max(1, certification)) / 2);
+  return Math.min(5, Math.max(1, band)) as Difficulty;
+}
+
+/** Resolved difficulty for a level (explicit value wins). */
+export function difficultyOf(level: Pick<LevelDef, 'certification' | 'difficulty'>): Difficulty {
+  return level.difficulty ?? defaultDifficultyForCertification(level.certification);
+}
+
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+  1: 'Introductory',
+  2: 'Developing',
+  3: 'Intermediate',
+  4: 'Advanced',
+  5: 'Expert',
+};

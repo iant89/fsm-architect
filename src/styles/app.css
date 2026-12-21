@@ -2402,3 +2402,651 @@ body.reduced-motion .fsm-condition.sim-active-node {
   animation: none;
   box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.55);
 }
+
+/* ---------- inspection mode (spec §4.3) ---------- */
+
+.inspection-card {
+  width: min(780px, 100%);
+}
+.inspection-title {
+  margin: 0 0 4px;
+  font-size: 21px;
+}
+.inspection-sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.inspection-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.inspection-tab {
+  padding: 7px 12px;
+  border-radius: 8px 8px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.inspection-tab:hover {
+  color: var(--ink);
+}
+.inspection-tab.active {
+  color: var(--teal);
+  border-bottom-color: var(--teal);
+}
+.inspection-body h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 16px 0 8px;
+}
+.inspection-body h3:first-child {
+  margin-top: 0;
+}
+.inspection-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.inspection-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.inspection-metric-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+.inspection-metric-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.inspection-metric-bar {
+  margin-top: 2px;
+}
+.inspection-ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--green);
+}
+.inspection-muted {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+.inspection-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.inspection-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 9px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.inspection-list li svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--amber);
+}
+.inspection-transition {
+  font-size: 12px;
+}
+.inspection-vars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inspection-var-block {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.inspection-var-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 6px;
+}
+.inspection-var-head .mono {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 11.5px;
+}
+.inspection-var-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.inspection-var-point {
+  font-size: 11.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.inspection-failure {
+  background: var(--panel);
+  border: 1px solid rgba(240, 86, 79, 0.4);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.inspection-failure-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.inspection-failure-req {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  margin-bottom: 4px;
+}
+.inspection-failure-req svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--red);
+}
+.inspection-failure-entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--amber);
+  margin: 6px 0;
+}
+.inspection-trace {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: 11.5px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.inspection-body details summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.inspection-body details summary:hover {
+  color: var(--ink-2);
+}
+
+/* level difficulty indicator */
+.level-difficulty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--amber);
+}
+.level-difficulty em {
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+
+/* ---------- context menu (§7.6) ---------- */
+
+.context-menu {
+  position: fixed;
+  z-index: 80;
+  min-width: 190px;
+  background: rgba(29, 35, 41, 0.98);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: var(--shadow-lg);
+  animation: fade-in 0.1s ease;
+}
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  text-align: left;
+}
+.context-menu-item:hover:not(:disabled) {
+  background: var(--panel-2);
+  color: var(--ink);
+}
+.context-menu-item kbd {
+  font-size: 10px;
+  color: var(--faint);
+}
+
+/* ---------- sandbox signal editor (§4.2) ---------- */
+
+.sandbox-signals { margin: 8px 0; }
+.sandbox-signals summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-bottom: 4px;
+}
+.signal-group { margin: 8px 0; }
+.signal-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--faint); margin-bottom: 4px; }
+.signal-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 12px; }
+.signal-name { color: var(--ink-2); }
+.signal-meta { color: var(--faint); font-family: var(--mono); font-size: 11px; }
+.signal-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ink-2); }
+
+/* ---------- accessibility (§5.6, §18) ---------- */
+
+/* Text scaling: the whole UI is authored in fixed px sizes, so scale the root
+   with CSS zoom (no-op at 1); capped at 150% so chrome stays usable. */
+#root { zoom: var(--text-scale, 1); }
+
+/* High contrast theme: stronger ink, removed low-emphasis greys, bold outlines. */
+body.high-contrast {
+  --canvas: #ffffff;
+  --chrome: #0a0f14;
+  --chrome-2: #05090c;
+  --panel: #10161c;
+  --panel-2: #1a232c;
+  --line: #8fa3b4;
+  --ink: #ffffff;
+  --ink-2: #f2f7fa;
+  --muted: #dbe6ec;
+  --faint: #b7c6d1;
+  --teal: #5ef2de;
+  --blue: #7dd3fc;
+  --amber: #ffd166;
+  --violet: #b3a6ff;
+  --red: #ff7b74;
+  --green: #5ce49a;
+}
+body.high-contrast :focus-visible {
+  outline-width: 3px;
+  outline-color: var(--amber);
+}
+body.high-contrast .node-card,
+body.high-contrast .panel,
+body.high-contrast .field-input,
+body.high-contrast .field-select {
+  border-width: 2px;
+}
+
+/* Text scale stepper on the menu screen */
+.text-scale { display: inline-flex; align-items: center; gap: 4px; }
+.text-scale-value { font-size: 11.5px; color: var(--muted); min-width: 36px; text-align: center; }
+
+/* ---------- live inspection: guard checks (§11.2) ---------- */
+.guard-checks { display: flex; flex-direction: column; gap: 3px; padding: 4px 0; }
+.guard-check { display: flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 2px 6px; border-radius: 5px; }
+.guard-check.ok { background: rgba(53, 208, 127, 0.12); color: var(--green); }
+.guard-check.no { background: rgba(240, 86, 79, 0.1); color: var(--red); }
+.guard-check-icon { font-weight: 700; }
+
+/* ---------- node placement animation & canvas atmosphere (§5.2, §7.2) ---------- */
+
+@keyframes node-place-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.94); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.fsm-node { animation: node-place-in 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.react-flow__node.dragging .fsm-node,
+.react-flow__node.selected .fsm-node { animation: none; }
+
+/* Canvas vignette + faint drifting particles (disabled under reduced motion). */
+.canvas-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(8, 12, 16, 0.16) 100%);
+}
+.canvas-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  overflow: hidden;
+  opacity: 0.5;
+}
+.canvas-particles span {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(45, 212, 191, 0.35);
+  animation: particle-drift linear infinite;
+}
+@keyframes particle-drift {
+  from { transform: translate3d(0, 0, 0); opacity: 0; }
+  15%  { opacity: 0.8; }
+  85%  { opacity: 0.8; }
+  to   { transform: translate3d(24px, -80px, 0); opacity: 0; }
+}
+body.reduced-motion .canvas-particles span { animation: none; opacity: 0.25; }
+body.reduced-motion .fsm-node { animation: none; }
+
+/* ---------- node search & quick-add (§7.7) ---------- */
+
+.search-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(8, 12, 16, 0.45);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+}
+.search-palette {
+  width: min(480px, 90vw);
+  background: rgba(29, 35, 41, 0.99);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  padding: 10px;
+}
+.search-input { width: 100%; margin-bottom: 8px; }
+.search-results { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  text-align: left;
+}
+.search-row.active, .search-row:hover { background: var(--panel-2); color: var(--ink); }
+.search-kind-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.search-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-kind { font-size: 10.5px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.05em; }
+.search-empty { padding: 12px; font-size: 12px; color: var(--muted); text-align: center; }
+
+.quick-add {
+  position: fixed;
+  z-index: 85;
+  min-width: 170px;
+  background: rgba(29, 35, 41, 0.98);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow-md);
+  padding: 5px;
+  animation: fade-in 0.1s ease;
+}
+.quick-add-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+  padding: 3px 7px 5px;
+}
+.quick-add-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 7px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  text-align: left;
+}
+.quick-add-item:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }
+.quick-add-item.locked { opacity: 0.4; }
+.quick-add-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; }
+
+/* ---------- mastery challenges (§12.5) ---------- */
+.results-mastery { margin-top: 10px; }
+.mastery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.mastery-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+}
+.mastery-chip.achieved {
+  color: var(--green);
+  border-color: rgba(53, 208, 127, 0.4);
+  background: rgba(53, 208, 127, 0.08);
+}
+.mastery-icon { display: inline-flex; }
+
+/* ---------- fault marker (§11.3) ---------- */
+.fsm-node.sim-fault {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(240, 86, 79, 0.18);
+}
+
+/* ---------- wire routing: waypoint handles (§7.4) ---------- */
+.wire-waypoint {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--canvas);
+  border: 2px solid var(--teal-dark);
+  cursor: grab;
+  pointer-events: all;
+  z-index: 5;
+}
+.wire-waypoint:hover { border-color: var(--teal); transform-origin: center; }
+.wire-add-waypoint {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1;
+  pointer-events: all;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.wire-add-waypoint:hover { border-color: var(--teal); color: var(--teal); }
+.waypoint-list { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.waypoint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+.waypoint-remove { color: var(--muted); font-size: 13px; line-height: 1; }
+.waypoint-remove:hover { color: var(--red); }
+
+/* ---------- group frames & alignment guides (§7.1) ---------- */
+.group-frame {
+  position: absolute;
+  border: 1.5px dashed;
+  border-radius: 14px;
+  pointer-events: none;
+  z-index: 0;
+  transition: left 0.12s ease, top 0.12s ease, width 0.12s ease, height 0.12s ease;
+}
+.group-frame-label {
+  position: absolute;
+  top: -18px;
+  left: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  background: var(--canvas);
+  padding: 0 5px;
+  border-radius: 4px;
+}
+.align-guide {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+}
+.align-guide.vertical { width: 1px; background: rgba(45, 212, 191, 0.65); }
+.align-guide.horizontal { height: 1px; background: rgba(45, 212, 191, 0.65); }
+
+/* ---------- viewport bookmarks (§7.1) ---------- */
+.bookmark-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 60%;
+}
+.bookmark-chip {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(29, 35, 41, 0.94);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+.bookmark-go {
+  padding: 3px 9px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.bookmark-go:hover { color: var(--teal); }
+.bookmark-remove {
+  padding: 3px 7px;
+  font-size: 13px;
+  color: var(--muted);
+  border-left: 1px solid var(--line);
+}
+.bookmark-remove:hover { color: var(--red); }
+
+/* ---------- group list in inspector (§7.1) ---------- */
+.group-list { display: flex; flex-direction: column; gap: 5px; margin: 6px 0; }
+.group-row { display: flex; align-items: center; gap: 5px; }
+.group-row .field-input { flex: 1; }
+
+/* ---------- node comment badge (§7.7) ---------- */
+.node-comment-badge {
+  position: absolute;
+  top: 8px;
+  right: 28px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+  opacity: 0.8;
+}
+
+/* ---------- challenge mode toggles (§4.4) ---------- */
+.challenge-panel { margin: 8px 0; }
+.challenge-panel summary { cursor: pointer; font-weight: 600; font-size: 12px; color: var(--ink-2); }
+.challenge-row { display: flex; align-items: flex-start; gap: 7px; padding: 4px 0; font-size: 12px; cursor: pointer; }
+.challenge-row input { margin-top: 2px; }
+.challenge-label { display: block; color: var(--ink-2); }
+.challenge-desc { display: block; color: var(--faint); font-size: 11px; }
+
+
+/* ---------- signal pulse + condition flash (§11.3) ---------- */
+.wire-pulse {
+  fill: var(--teal);
+  filter: drop-shadow(0 0 4px rgba(45, 212, 191, 0.9));
+  pointer-events: none;
+}
+body.reduced-motion .wire-pulse { display: none; }
+
+@keyframes cond-flash {
+  0% { box-shadow: 0 0 0 0 rgba(245, 181, 68, 0.45); }
+  100% { box-shadow: 0 0 0 14px rgba(245, 181, 68, 0); }
+}
+.fsm-node.sim-active-node { animation: cond-flash 0.9s ease-out infinite; }
+body.reduced-motion .fsm-node.sim-active-node { animation: none; }
+
+/* ---------- current trace action in the dock (§11.2) ---------- */
+.dock-action {
+  flex: 0 1 220px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+/* ---------- canvas themes (§12.6 cosmetic skins) ---------- */
+body.theme-drafting { --canvas: #efe9d8; }
+body.theme-blueprint { --canvas: #dfe9f2; }
+body.theme-slate { --canvas: #e3e6ea; }
+
+/* ---------- career strip & theme picker (§12.6) ---------- */
+.theme-picker { display: inline-flex; gap: 4px; }
+.theme-picker .toggle-pill { text-transform: capitalize; }
+.career-panel { margin-top: 10px; font-size: 11.5px; color: var(--muted); max-width: 640px; }
+.career-panel summary { cursor: pointer; color: var(--ink-2); }
+.career-achievements { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.career-achievement {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--faint);
+}
+.career-achievement.unlocked { color: var(--amber); border-color: rgba(245, 181, 68, 0.5); background: rgba(245, 181, 68, 0.1); }
+.career-history { display: flex; flex-direction: column; gap: 3px; }
+.career-history-title { font-weight: 600; color: var(--ink-2); margin-top: 4px; }
+.career-history-row { display: flex; gap: 10px; align-items: center; }
+.career-pass { color: var(--green); }
+.career-fail { color: var(--red); }

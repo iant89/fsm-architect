@@ -52,7 +52,7 @@ export const CERT02_LEVELS: LevelDef[] = [
     parNodes: 6,
     hints: [
       'Every attempt must reach a decision point — a Condition testing the code.',
-      'Route the True branch to a state that unlocks, the False branch to one that signals denial.',
+      'A valid password unlocks; an invalid one signals denial — decide this before changing the lock state.',
       'Compare the payload field "code" against ’sesame’. Both branches should reset the other output.',
     ],
     scenarios: [
@@ -134,7 +134,7 @@ export const CERT02_LEVELS: LevelDef[] = [
     parNodes: 5,
     hints: [
       'Each reading is a fresh decision — route every report through the comparison.',
-      'One Condition on the payload, with a wire back to each resting state.',
+      'The decision depends on the payload value; successful and failed attempts must both leave the door in a defined resting condition.',
       'Test temp > 25: True → fan ON state, False → fan OFF state. Both states must loop back through the same Condition on the next reading.',
     ],
     scenarios: [

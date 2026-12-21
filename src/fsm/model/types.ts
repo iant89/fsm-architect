@@ -41,6 +41,9 @@ export type FSMAction =
   | { kind: 'emit'; event: string }
   | { kind: 'startTimer'; timer: string; duration: number }
   | { kind: 'cancelTimer'; timer: string }
+  | { kind: 'reserveResource'; resource: string }
+  | { kind: 'releaseResource'; resource: string }
+  | { kind: 'recordResult'; result: string }
   | { kind: 'log'; message: string };
 
 /**
@@ -51,6 +54,8 @@ export type EditorNodeData = {
   kind: NodeKind;
   name: string;
   description?: string;
+  /** Position lock (spec §7.7) — locked nodes can't be dragged. */
+  locked?: boolean;
   /** State nodes: actions run when the state is entered / exited (spec §8.2). */
   entryActions?: FSMAction[];
   exitActions?: FSMAction[];
@@ -71,6 +76,8 @@ export type EditorEdgeData = {
   event?: string;
   /** Set automatically for wires leaving a Condition node's True/False ports. */
   branch?: 'true' | 'false';
+  /** Manual routing waypoints, in flow coordinates (spec §7.4). */
+  waypoints?: { x: number; y: number }[];
 };
 
 /** Serializable editor graph — the persistence format (spec §15.2/§16). */
@@ -94,6 +101,23 @@ export interface EditorGraph {
   version: 1;
   nodes: EditorNode[];
   edges: EditorEdge[];
+}
+
+/** Soft group frame over the canvas (spec §7.1 grouping — presentation only). */
+export interface NodeGroup {
+  id: string;
+  name: string;
+  nodeIds: string[];
+  color?: string;
+}
+
+/** Saved viewport bookmark (spec §7.1 bookmarks). */
+export interface ViewportBookmark {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  zoom: number;
 }
 
 /* ---------------- Level catalogs (spec §14.1) ---------------- */

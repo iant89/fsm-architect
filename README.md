@@ -94,11 +94,29 @@ npm run build     # typecheck + production build
   resource arbitrator with aging escalation, and the full master systems
   integration challenge (power phases, quality rework, brownout, global
   e-stop). The campaign is complete: 100 levels, 10 certifications.
-- **Sandbox Laboratory** ✅ — freeform bench with manual event injection.
+- **Sandbox Laboratory** ✅ — freeform bench with manual event injection,
+  customizable signals (edit sandbox variables/outputs/initial values),
+  JSON graph import/export, and full editing support shared with campaign
+  levels.
+- **Inspection Mode (§4.3)** ✅ — bounded state-space exploration with
+  coverage, reachable-transition, variable, failure-trace and statistics
+  tabs (opened from the top bar or the results modal).
+- **Editing support (§7.7)** ✅ — undo/redo, multi-select, copy/paste,
+  duplicate, lock position, align/distribute, automatic layout, node search
+  (Ctrl/Cmd+K), quick-add on canvas double-click, right-click context menus,
+  autosave. Wire ports validate type compatibility at drop time (§7.3);
+  invalid connections explain themselves.
+- **Issue taxonomy (§10.6)** — unreachable states, never-entered states,
+  unhandled events, deadlocks/stalls, budget-exhausting loops, timer errors,
+  resource conflicts, ambiguous guards and excessive complexity.
+- **Actions (§8.5)** — set output, set variable, increment/decrement, emit
+  event, start/cancel timer, reserve/release resource, record result, log.
 - **Phase 5 — Presentation polish** partial: signal-palette styling per the
-  art bible, wire flow animation during simulation, synthesized UI sounds
-  (WebAudio, no assets), reduced-motion support. Menu/campaign/briefing
-  screens included.
+  art bible, wire flow animation during simulation, canvas vignette and
+  ambient particles, node placement animation, synthesized UI sounds with
+  layered volume control (WebAudio, no assets), reduced-motion support,
+  high-contrast theme and text scaling. Menu/campaign/briefing screens
+  included; per-level difficulty bands and constraint lists shown.
 - **Phases 6–7** (concurrency, community) — planned; the campaign itself is
   complete with all ten certifications playable (100 levels).
 
@@ -125,7 +143,10 @@ machine, the hidden level contract, and recorded traces.
 
 ## Testing
 
-`npm test` runs 32 Vitest tests covering runtime determinism, timers,
-bo budgets, compiler validation (ambiguity, zero-time loops, reachability),
-and end-to-end level solvability for Certification 01 — including negative
-tests proving faulty machines fail with diagnostic-only feedback.
+`npm test` runs the Vitest suite (node environment) covering runtime
+determinism, timers, budgets, compiler validation (ambiguity, zero-time
+loops, reachability), the full verifier and scoring model, end-to-end level
+solvability across all ten certifications — including negative tests proving
+faulty machines fail with diagnostic-only feedback — plus graph-file
+validation, live-diagnostics store tests, state-space exploration and the
+extended action set.

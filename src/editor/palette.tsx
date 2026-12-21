@@ -77,7 +77,13 @@ export function Palette({ className = '', onPlaced }: { className?: string; onPl
         <div className="tip-row"><kbd>Ctrl + Z</kbd><span>Undo</span></div>
         <div className="tip-row"><kbd>Ctrl + Y</kbd><span>Redo</span></div>
         <div className="tip-row"><kbd>Space + drag</kbd><span>Pan canvas</span></div>
-        <div className="tip-row"><kbd>2× click</kbd><span>Add State at cursor</span></div>
+        <div className="tip-row"><kbd>2× click</kbd><span>Quick-add node at cursor</span></div>
+        <div className="tip-row"><kbd>Ctrl + C / V</kbd><span>Copy / paste selection</span></div>
+        <div className="tip-row"><kbd>Ctrl + L</kbd><span>Lock / unlock position</span></div>
+        <div className="tip-row"><kbd>Ctrl + ⇧ + L</kbd><span>Auto-layout</span></div>
+        <div className="tip-row"><kbd>Ctrl + K</kbd><span>Search nodes</span></div>
+        <div className="tip-row"><kbd>C</kbd><span>Connect two selected nodes</span></div>
+        <div className="tip-row"><kbd>Right click</kbd><span>Context menu</span></div>
       </div>
     </aside>
   );

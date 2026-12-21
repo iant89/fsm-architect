@@ -58,6 +58,13 @@ export function ActionEditor({ action, catalogs, onChange }: ActionEditorProps) 
           case 'cancelTimer':
             onChange({ kind, timer: 't1' });
             break;
+          case 'reserveResource':
+          case 'releaseResource':
+            onChange({ kind, resource: 'printer' });
+            break;
+          case 'recordResult':
+            onChange({ kind, result: 'ok' });
+            break;
           case 'log':
             onChange({ kind, message: 'Note' });
             break;
@@ -71,6 +78,9 @@ export function ActionEditor({ action, catalogs, onChange }: ActionEditorProps) 
       <option value="emit">Emit event</option>
       <option value="startTimer">Start timer</option>
       <option value="cancelTimer">Cancel timer</option>
+      <option value="reserveResource">Reserve resource</option>
+      <option value="releaseResource">Release resource</option>
+      <option value="recordResult">Record result</option>
       <option value="log">Log note</option>
     </select>
   );
@@ -172,6 +182,34 @@ export function ActionEditor({ action, catalogs, onChange }: ActionEditorProps) 
           onChange={(e) => set({ timer: e.target.value })}
           placeholder="timer name"
           aria-label="Timer name"
+        />
+      );
+      break;
+    case 'reserveResource':
+    case 'releaseResource':
+      params = (
+        <>
+          <input
+            className="field-input"
+            value={action.resource}
+            onChange={(e) => set({ resource: e.target.value })}
+            placeholder="resource name"
+            aria-label="Resource name"
+          />
+          <span className="field-hint">
+            {action.kind === 'reserveResource' ? 'takes exclusive ownership' : 'frees ownership'}
+          </span>
+        </>
+      );
+      break;
+    case 'recordResult':
+      params = (
+        <input
+          className="field-input"
+          value={action.result}
+          onChange={(e) => set({ result: e.target.value })}
+          placeholder="result label"
+          aria-label="Result label"
         />
       );
       break;

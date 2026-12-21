@@ -110,12 +110,12 @@ export const CERT10_LEVELS: LevelDef[] = [
       'E-stop halts the belt; refused reset, inspection, reset resumes it',
       'Entry during evacuation is denied and counted',
     ],
-    passScore: 700,
+    passScore: 780,
     parNodes: 36,
     hints: [
-      'Ventilation states own the fan/alarm/evac lamps; belt, gate, denied, and estop lamps are owned by their event landings.',
-      'Entry admission branches on the evacuating flag landed by the last gas evaluation — guard the chain, not the hub.',
-      'Belt completions check tons<2 before restarting the belt timer, so the third ton parks the belt.',
+      "Ventilation, belt, gate and emergency-stop behaviours are separate concerns that share one control view of the mine.",
+      "Every entry into a dangerous condition must be safe immediately, so evacuation state is derived from the last gas evaluation.",
+      "The belt restarts only while fewer than two tons have been moved; the third ton parks it; an emergency stop overrides all activity.",
     ],
     scenarios: [
       {
@@ -234,12 +234,12 @@ export const CERT10_LEVELS: LevelDef[] = [
       'A mid-move crane fault returns its container and the partner continues',
       'Never both cranes moving into a full yard',
     ],
-    passScore: 700,
+    passScore: 780,
     parNodes: 38,
     hints: [
-      'Resting states key on (vesselHere, busy1, busy2, full, anyFault); turnaround is its own small state family timed at 4 ticks.',
-      'Departure is a hub leaf (cargo 0 and both crane sources clear); the turnaround expiry then boards the queued vessel and dispatches in one leaf.',
-      'Cargo decrements at dispatch; a fault increments it back.',
+      "Berth state depends on whether a vessel is present, crane activity, capacity and faults; turnaround is its own timed sequence.",
+      "A vessel departs only when cargo is empty and both crane sources are clear; turnaround expiry boards the queued vessel and dispatches it.",
+      "Dispatch decrements cargo; a crane fault restores one unit of cargo.",
     ],
     scenarios: [
       {
@@ -350,12 +350,12 @@ export const CERT10_LEVELS: LevelDef[] = [
       'Brownout sheds streetlights only; signals keep running',
       'Never both greens together',
     ],
-    passScore: 700,
+    passScore: 780,
     parNodes: 34,
     hints: [
-      'Resting states key on (phase, emergDir, clrTarget); queue depths and budget are guard variables, not state indices.',
-      'Power changes route through their own internal event so lamp updates land before signal routing re-evaluates.',
-      'Green expiry landings decrement the serving queue and clear any emergency claim for that direction.',
+      "The operating phase, the emergency direction and the clear target decide what may be served; queue depths and budget are guard values.",
+      "Power changes take effect before signal routing re-evaluates, so lamp updates land first.",
+      "A green expiry clears the serving queue for that direction and any emergency claim; emergency requests take precedence over normal queued ones.",
     ],
     scenarios: [
       {
@@ -467,12 +467,12 @@ export const CERT10_LEVELS: LevelDef[] = [
       'Repair resumes the wedged ton and the line finishes',
       'An unrepaired fault leaves stock at zero beyond the in-flight ton',
     ],
-    passScore: 700,
+    passScore: 780,
     parNodes: 34,
     hints: [
-      'Busy flags (hauling/crushing/separating) plus the fault bit index the resting states; entries compute the stage lamps.',
-      'Dispatch is computed per hub leaf: start any idle stage whose input buffer is non-empty; the excavator restarts on truck dispatch.',
-      'Repair restarts the crush timer only if a ton is actually wedged (crushing flag set).',
+      "Stage busy flags and a fault bit determine the resting condition; stage lamps are derived from them.",
+      "Dispatch starts any idle stage whose input buffer is non-empty and restarts the excavator when a truck is dispatched.",
+      "Repair restarts the crush timer only when a ton is actually wedged (crushing busy); otherwise the line resumes without a crush cycle.",
     ],
     scenarios: [
       {
@@ -573,12 +573,12 @@ export const CERT10_LEVELS: LevelDef[] = [
       'Heat wave plus generator failure goes dark until the generator returns',
       'Life support is only ever dark with no source behind it',
     ],
-    passScore: 700,
+    passScore: 780,
     parNodes: 32,
     hints: [
-      'Power phase is a variable routed like Certification 87; the UPS state entries start the 5-tick switch timers.',
-      'Thermal lamps are owned by the temperature ladder leaves, which set heat/cool/alarm per band before re-routing power.',
-      'Darkness is a first-class phase: hub leaves route there whenever no healthy source can carry the load.',
+      "Power phase is tracked across source health changes; switchover runs through its own timed UPS phase.",
+      "Temperature bands set heat, cool and alarm lamps and are re-evaluated whenever a reading lands.",
+      "When no healthy source can carry the load the system enters a dark phase; the UPS phase holds for its timer before returning to normal.",
     ],
     scenarios: [
       {
@@ -681,12 +681,12 @@ export const CERT10_LEVELS: LevelDef[] = [
       'A fault before recovery isolates and requeues its feed',
       'Served feeds never exceed generation',
     ],
-    passScore: 700,
+    passScore: 780,
     parNodes: 28,
     hints: [
-      'The allocator re-runs on every change: gen steps to the ordered level, then the priority scan assigns feeds.',
-      'Feeds are a single enumerated fault state times a gen level in 0..2 — the feed mask is computed, the states are just the fault.',
-      'Requeue = the faulted feed loses the allocator scan, so a later clear re-enters it last in the same scan.',
+      "The allocator re-runs on every change: generation level steps in order, then feeds are assigned by priority scan.",
+      "Faulted feeds are skipped by the scan; the remaining feeds are assigned in priority order up to available generation.",
+      "A faulted feed loses its place in the scan so a later clear re-enters it last in the same scan; generation changes re-run the scan.",
     ],
     scenarios: [
       {
@@ -808,12 +808,12 @@ export const CERT10_LEVELS: LevelDef[] = [
       'Belt completes its tons after inspection and reset',
       'Ventilation recovers with the gas, independent of the others',
     ],
-    passScore: 700,
+    passScore: 800,
     parNodes: 36,
     hints: [
-      'Resting states key on (beltOn, surge, reactorOn, quenchNeeded, evacuating); inspection/quench bits gate their own reset edges only.',
-      'The heat cycle only counts reactant consumed (accounting); the quench demand comes from the runaway event alone.',
-      'Recovery events each land their flag, then route through the same hub — departures never cross subsystems.',
+      "Belt, surge, reactor, quench and evacuation are independent flags whose combinations define the resting condition.",
+      "Each recovery event sets its own flag and then re-evaluates through the same control view.",
+      "The heat cycle counts only reactant consumed; quench demand comes only from runaway; recovery never moves two subsystems at once.",
     ],
     scenarios: [
       {
@@ -932,12 +932,12 @@ export const CERT10_LEVELS: LevelDef[] = [
       'A tunnel fault evacuates and holds until inspected and reset',
       'Never both directions running',
     ],
-    passScore: 700,
+    passScore: 800,
     parNodes: 30,
     hints: [
-      'Resting states key on (boreDir, waiting, faulted); the leg timer restarts from each state entry while a train is en route.',
-      'Stranding on clearTunnel cancels the leg timer — the rebook re-enters the reservation path on the next departure, not an automatic relaunch.',
-      'Fault entries start no timers; evac lamp is owned by the fault leaf.',
+      "Bore direction, waiting trains and fault state determine the resting condition; the leg timer restarts whenever a train is en route.",
+      "Clearing the tunnel while a train is stranded cancels the leg timer; the next departure re-enters the reservation path rather than relaunching automatically.",
+      "Fault conditions start no timers and the evacuation lamp is owned by the fault event.",
     ],
     scenarios: [
       {
@@ -1052,12 +1052,12 @@ export const CERT10_LEVELS: LevelDef[] = [
       'A surge does not disturb serving stations, only the queue ages',
       'Holders never exceed two; lamps match the holdings',
     ],
-    passScore: 700,
+    passScore: 800,
     parNodes: 34,
     hints: [
-      'The allocation scan is ordered by priority (escalated first — sender order A, B, C within a tier), then fresh (sender order).',
-      'Ages tick only while waiting; escalation is computed in the same scan that grants.',
-      'Surge only flips the surge flag — serving stations keep their resources; the queue still ages.',
+      "Allocation is ordered: escalated requests first (sender order A, B, C within a tier), then fresh requests in sender order.",
+      "Ages advance only while a request is waiting, and escalation is evaluated in the same scan that grants.",
+      "Surge flips only the surge flag \u2014 serving stations keep their resources \u2014 and waiting requests continue to age.",
     ],
     scenarios: [
       {
@@ -1186,12 +1186,12 @@ export const CERT10_LEVELS: LevelDef[] = [
       'Brownout pauses the belt until power returns',
       'E-stop during a run: full stop, then orderly restart to two packed',
     ],
-    passScore: 700,
+    passScore: 800,
     parNodes: 40,
     hints: [
-      'One hub routes (phase, estopped, brownoutOn, lineOn); the keepPower bit distinguishes brownout from dark phases.',
-      'The suspect bit is consumed at classify completion: suspect → defects++, rework; good → inspect.',
-      'Brownout from gen routes back through ups on powerBack; from mains it returns directly.',
+      "One control view routes power phase, e-stop, brownout and line state together.",
+      "The suspect flag is consumed when classification completes: a suspect part increments defects and goes to rework; a good part continues to inspection.",
+      "Brownout from generator power returns through the UPS phase; from mains it returns directly; e-stop remains the overriding condition from any state.",
     ],
     scenarios: [
       {

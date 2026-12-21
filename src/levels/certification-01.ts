@@ -117,6 +117,7 @@ export const CERT01_LEVELS: LevelDef[] = [
       variables: [],
     },
     allowedNodes: CORE_NODES,
+    constraints: ['The door obeys the most recent command — it never closes on its own.'],
     acceptance: [
       'Open command opens the door',
       'Close command closes it again',
@@ -201,6 +202,7 @@ export const CERT01_LEVELS: LevelDef[] = [
       variables: [],
     },
     allowedNodes: CORE_NODES,
+    constraints: ['Unlocking latches — only a reset returns the door to locked.'],
     acceptance: [
       'Access button unlocks the door',
       'It stays unlocked until reset (a latch, not momentary)',
@@ -650,6 +652,7 @@ export const CERT01_LEVELS: LevelDef[] = [
       variables: [],
     },
     allowedNodes: CORE_NODES,
+    constraints: ['The machine only returns to idle after the dispense mechanism reports completion.'],
     acceptance: [
       'Payment starts dispensing',
       'Dispense completion stops the mechanism and signals the item',
@@ -825,6 +828,7 @@ export const CERT01_LEVELS: LevelDef[] = [
       variables: [],
     },
     allowedNodes: CORE_NODES,
+    constraints: ['The belt keeps its last commanded state until the opposite command arrives.'],
     acceptance: [
       'Start runs the conveyor',
       'Stop halts it',

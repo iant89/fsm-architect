@@ -14,6 +14,7 @@ import {
   useReactFlow,
   useViewport,
   type Connection,
+  type Edge,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useEditorStore } from './store';
@@ -24,7 +25,11 @@ import { Inspector } from './inspector';
 import { TopBar } from './topbar';
 import { PlaybackDock } from './playback';
 import { ResultsModal } from './results';
+import { InspectionModal } from './inspection';
 import { IconPanelLeft, IconPanelRight, NODE_META } from '../components/icons';
+import { NodeSearch, QuickAdd } from './search';
+import { GroupFrames, AlignmentGuides, snapWithGuides } from './groupFrames';
+import { refreshRoutes } from './wireRouting';
 
 interface EditorScreenProps {
   levelId: number | null; // null = sandbox
@@ -46,6 +51,14 @@ function snap(v: number): number {
   return Math.round(v / 16) * 16;
 }
 
+/** Deterministic ambient particles for the canvas (spec §5.2). */
+const PARTICLES = Array.from({ length: 14 }, (_, i) => ({
+  x: ((i * 37) % 92) + 3,
+  y: ((i * 53 + 11) % 88) + 4,
+  dur: 9 + ((i * 7) % 9),
+  delay: (i * 1.7) % 8,
+}));
+
 function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgressChanged }: EditorScreenProps) {
   const nodes = useEditorStore((s) => s.nodes);
   const edges = useEditorStore((s) => s.edges);
@@ -57,17 +70,28 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
   const onNodeDragStop = useEditorStore((s) => s.onNodeDragStop);
   const removeSelection = useEditorStore((s) => s.removeSelection);
   const duplicateSelected = useEditorStore((s) => s.duplicateSelected);
+  const copySelection = useEditorStore((s) => s.copySelection);
+  const selectOnly = useEditorStore((s) => s.selectOnly);
+  const pasteClipboard = useEditorStore((s) => s.pasteClipboard);
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
+  const toggleLockSelected = useEditorStore((s) => s.toggleLockSelected);
+  const autoLayout = useEditorStore((s) => s.autoLayout);
+  const toggleGroupSelected = useEditorStore((s) => s.toggleGroupSelected);
+  const addBookmark = useEditorStore((s) => s.addBookmark);
   const loadLevel = useEditorStore((s) => s.loadLevel);
   const notice = useEditorStore((s) => s.notice);
   const sandbox = useEditorStore((s) => s.sandbox);
   const setResultsOpen = useEditorStore((s) => s.setResultsOpen);
 
-  const { screenToFlowPosition, fitView } = useReactFlow();
+  const { screenToFlowPosition, fitView, getViewport } = useReactFlow();
   const [gridVariant, setGridVariant] = useState<'lines' | 'dots'>('lines');
   const [spacePan, setSpacePan] = useState(false);
   const readyRef = useRef(false);
+  const [menu, setMenu] = useState<{ x: number; y: number; kind: 'canvas' | 'node' | 'edge' } | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [quickAdd, setQuickAdd] = useState<{ x: number; y: number; flowX: number; flowY: number } | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
 
   /* Mobile drawers: below 900px the palette/inspector become overlay panels. */
   const [leftOpen, setLeftOpen] = useState(false);
@@ -106,6 +130,12 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [levelId]);
+
+  /* orthogonal A* wire routing (§7.4) — recompute when node boxes or wires change */
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => refreshRoutes(nodes, edges));
+    return () => window.cancelAnimationFrame(id);
+  }, [nodes, edges]);
 
   /* autosave (debounced) — reads fresh state at fire time */
   useEffect(() => {
@@ -152,10 +182,40 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
       } else if (mod && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         duplicateSelected();
+      } else if (mod && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        copySelection();
+      } else if (mod && e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        pasteClipboard();
+      } else if (mod && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        if (e.shiftKey) autoLayout();
+        else toggleLockSelected();
+      } else if (mod && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        if (!e.shiftKey) toggleGroupSelected();
+      } else if (mod && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        const vp = getViewport();
+        addBookmark(`View ${Math.round(vp.x)},${Math.round(vp.y)}`, vp);
+      } else if (mod && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      } else if (!mod && e.key.toLowerCase() === 'c' && !e.shiftKey && !e.altKey) {
+        // keyboard connect for a two-node selection (§5.6)
+        const sel = useEditorStore.getState().nodes.filter((n) => n.selected);
+        if (sel.length === 2) {
+          e.preventDefault();
+          useEditorStore.getState().connectSelected();
+        }
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
         removeSelection();
       } else if (e.key === 'Escape') {
+        setMenu(null);
+        setQuickAdd(null);
+        setSearchOpen(false);
         closePanels();
       }
     };
@@ -168,7 +228,7 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [undo, redo, duplicateSelected, removeSelection, closePanels]);
+  }, [undo, redo, duplicateSelected, copySelection, pasteClipboard, toggleLockSelected, autoLayout, removeSelection, closePanels]);
 
   const onDrop = useCallback(
     (e: React.DragEvent) => {
@@ -184,14 +244,30 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
 
   const onPaneClick = useCallback(
     (e: React.MouseEvent) => {
-      if (e.detail !== 2) return; // double-click: place a State at the cursor
+      setMenu(null);
+      setQuickAdd(null);
+      if (e.detail !== 2) return; // double-click: quick-add menu at the cursor (§7.7)
       const pos = screenToFlowPosition({ x: e.clientX, y: e.clientY });
-      addNode('state', { x: snap(pos.x) - 60, y: snap(pos.y) - 30 });
+      setQuickAdd({ x: e.clientX, y: e.clientY, flowX: pos.x, flowY: pos.y });
     },
-    [addNode, screenToFlowPosition],
+    [screenToFlowPosition],
   );
 
   const handleConnect = useCallback((conn: Connection) => connect(conn), [connect]);
+
+  /* §7.3 typed ports: block invalid drops and explain why (once per new reason) */
+  const lastRejectRef = useRef<string | null>(null);
+  const isValidConnection = useCallback((conn: Connection | Edge) => {
+    const issue = useEditorStore.getState().connectionIssue(conn as Connection);
+    if (issue) {
+      if (lastRejectRef.current !== issue) {
+        lastRejectRef.current = issue;
+        useEditorStore.getState().notify(issue);
+      }
+      return false;
+    }
+    return true;
+  }, []);
 
   return (
     <div className="editor-layout">
@@ -224,6 +300,20 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
           >
             <IconPanelRight size={19} />
           </button>
+          <div className="canvas-particles" aria-hidden="true">
+            {PARTICLES.map((p, i) => (
+              <span
+                key={i}
+                style={{
+                  left: `${p.x}%`,
+                  top: `${p.y}%`,
+                  animationDuration: `${p.dur}s`,
+                  animationDelay: `${p.delay}s`,
+                }}
+              />
+            ))}
+          </div>
+          <div className="canvas-vignette" aria-hidden="true" />
           <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
             <defs>
               {(
@@ -250,25 +340,67 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
             </defs>
           </svg>
           <ReactFlow
-            nodes={nodes}
+            nodes={nodes.map((n) => (n.data.locked ? { ...n, draggable: false } : n))}
             edges={edges}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={handleConnect}
+            isValidConnection={isValidConnection}
             onDrop={onDrop}
             onDragOver={(e) => {
               e.preventDefault();
               e.dataTransfer.dropEffect = 'move';
             }}
             onPaneClick={onPaneClick}
-            onNodeDragStart={onNodeDragStart}
-            onNodeDragStop={onNodeDragStop}
+            onPaneContextMenu={(e) => {
+              e.preventDefault();
+              setMenu({ x: e.clientX, y: e.clientY, kind: 'canvas' });
+            }}
+            onNodeContextMenu={(e, node) => {
+              e.preventDefault();
+              selectOnly(node.id);
+              setMenu({ x: e.clientX, y: e.clientY, kind: 'node' });
+            }}
+            onEdgeContextMenu={(e, edge) => {
+              e.preventDefault();
+              selectOnly(undefined, edge.id);
+              setMenu({ x: e.clientX, y: e.clientY, kind: 'edge' });
+            }}
+            onNodeDragStart={(_e, node) => {
+              onNodeDragStart();
+              setDraggingId(node.id);
+            }}
+            onNodeDragStop={(e, node) => {
+              const st = useEditorStore.getState();
+              // Snap to alignment guides when close (Alt disables) (§7.1)
+              if (!e.altKey) {
+                const snapped = snapWithGuides(st.nodes, node.id, node.position);
+                if (snapped.x !== node.position.x || snapped.y !== node.position.y) {
+                  useEditorStore.setState({
+                    nodes: st.nodes.map((n) => (n.id === node.id ? { ...n, position: snapped } : n)),
+                  });
+                }
+              }
+              setDraggingId(null);
+              onNodeDragStop();
+            }}
+            onNodeDoubleClick={(_e, node) => {
+              /* §7.6 double-click node → open properties */
+              selectOnly(node.id);
+              setRightOpen(true);
+              setLeftOpen(false);
+              window.requestAnimationFrame(() => {
+                const input = document.querySelector<HTMLInputElement>('.inspector input, .inspector textarea, .inspector select');
+                input?.focus();
+              });
+            }}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             fitView
             fitViewOptions={{ padding: 0.18 }}
             snapToGrid
             snapGrid={[16, 16]}
+            onlyRenderVisibleElements
             panOnDrag={spacePan ? [0, 1, 2] : [2]}
             selectionOnDrag={!spacePan}
             deleteKeyCode={null}
@@ -276,8 +408,11 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
             connectionLineStyle={{ stroke: '#0d9488', strokeWidth: 2, strokeDasharray: '6 4' }}
             minZoom={0.2}
             maxZoom={2.5}
+            zoomOnDoubleClick={false}
             colorMode="light"
           >
+            <GroupFrames />
+            <AlignmentGuides nodeId={draggingId} />
             <Background
               variant={gridVariant === 'lines' ? BackgroundVariant.Lines : BackgroundVariant.Dots}
               gap={24}
@@ -297,7 +432,25 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
 
           <SandboxInjectPanel />
           <PlaybackDock />
+          {quickAdd && (
+            <QuickAdd
+              x={quickAdd.x}
+              y={quickAdd.y}
+              flow={{ x: quickAdd.flowX, y: quickAdd.flowY }}
+              onClose={() => setQuickAdd(null)}
+            />
+          )}
+          {searchOpen && <NodeSearch onClose={() => setSearchOpen(false)} />}
+          <BookmarkBar />
           {notice && <div className="editor-notice">{notice}</div>}
+          {menu && (
+            <ContextMenu
+              x={menu.x}
+              y={menu.y}
+              kind={menu.kind}
+              onClose={() => setMenu(null)}
+            />
+          )}
         </div>
         <Inspector className={rightOpen ? 'open' : ''} />
       </div>
@@ -312,6 +465,46 @@ function EditorInner({ levelId, onExit, onOpenLevel, onExitToCampaign, onProgres
           onExitToCampaign();
         }}
       />
+      <InspectionModalGate />
+    </div>
+  );
+}
+
+function InspectionModalGate() {
+  const open = useEditorStore((s) => s.inspectionOpen);
+  const setInspectionOpen = useEditorStore((s) => s.setInspectionOpen);
+  if (!open) return null;
+  return <InspectionModal onClose={() => setInspectionOpen(false)} />;
+}
+
+function BookmarkBar() {
+  const bookmarks = useEditorStore((s) => s.bookmarks);
+  const removeBookmark = useEditorStore((s) => s.removeBookmark);
+  const { setViewport } = useReactFlow();
+  if (bookmarks.length === 0) return null;
+  return (
+    <div className="bookmark-bar" role="navigation" aria-label="Viewport bookmarks">
+      {bookmarks.map((b) => (
+        <span key={b.id} className="bookmark-chip">
+          <button
+            type="button"
+            className="bookmark-go"
+            onClick={() => setViewport({ x: b.x, y: b.y, zoom: b.zoom }, { duration: 260 })}
+            title={`Jump to "${b.name}"`}
+          >
+            {b.name}
+          </button>
+          <button
+            type="button"
+            className="bookmark-remove"
+            onClick={() => removeBookmark(b.id)}
+            aria-label={`Remove bookmark ${b.name}`}
+            title="Remove bookmark"
+          >
+            ×
+          </button>
+        </span>
+      ))}
     </div>
   );
 }
@@ -369,5 +562,95 @@ function StatusBar({ sandbox }: { sandbox: boolean }) {
       <span className="statusbar-item muted">Grid 16 × 16</span>
       <span className="statusbar-item muted">Zoom {Math.round(viewport.zoom * 100)}%</span>
     </footer>
+  );
+}
+
+
+function ContextMenu({ x, y, kind, onClose }: { x: number; y: number; kind: 'canvas' | 'node' | 'edge'; onClose: () => void }) {
+  const duplicateSelected = useEditorStore((s) => s.duplicateSelected);
+  const copySelection = useEditorStore((s) => s.copySelection);
+  const pasteClipboard = useEditorStore((s) => s.pasteClipboard);
+  const removeSelection = useEditorStore((s) => s.removeSelection);
+  const toggleLockSelected = useEditorStore((s) => s.toggleLockSelected);
+  const alignSelected = useEditorStore((s) => s.alignSelected);
+  const autoLayout = useEditorStore((s) => s.autoLayout);
+  const connectSelected = useEditorStore((s) => s.connectSelected);
+  const toggleGroupSelected = useEditorStore((s) => s.toggleGroupSelected);
+  const addBookmark = useEditorStore((s) => s.addBookmark);
+  const viewport = useViewport();
+  const zoomIn = useReactFlow().zoomIn;
+  const zoomOut = useReactFlow().zoomOut;
+  const fitView = useReactFlow().fitView;
+  const selectedCount = useEditorStore((s) => s.nodes.filter((n) => n.selected).length);
+  const locked = useEditorStore((s) => {
+    const sel = s.nodes.filter((n) => n.selected);
+    return sel.length > 0 && sel.every((n) => n.data.locked);
+  });
+
+  const run = (fn: () => void) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    fn();
+    onClose();
+  };
+
+  const items: { label: string; hint?: string; onSelect: (e: React.MouseEvent) => void; disabled?: boolean }[] = [];
+  if (kind === 'node') {
+    items.push(
+      { label: 'Copy', hint: 'Ctrl+C', onSelect: run(copySelection) },
+      { label: 'Duplicate', hint: 'Ctrl+D', onSelect: run(duplicateSelected) },
+      { label: 'Paste', hint: 'Ctrl+V', onSelect: run(pasteClipboard) },
+      { label: locked ? 'Unlock position' : 'Lock position', hint: 'Ctrl+L', onSelect: run(toggleLockSelected) },
+    );
+    if (selectedCount === 2) {
+      items.push({ label: 'Connect selected', hint: 'C', onSelect: run(connectSelected) });
+    }
+    if (selectedCount > 1) {
+      items.push(
+        { label: 'Group / ungroup', hint: 'Ctrl+G', onSelect: run(toggleGroupSelected) },
+        { label: 'Align left', onSelect: run(() => alignSelected('left')) },
+        { label: 'Align right', onSelect: run(() => alignSelected('right')) },
+        { label: 'Align top', onSelect: run(() => alignSelected('top')) },
+        { label: 'Align bottom', onSelect: run(() => alignSelected('bottom')) },
+        { label: 'Distribute horizontally', onSelect: run(() => alignSelected('distribute-h')) },
+        { label: 'Distribute vertically', onSelect: run(() => alignSelected('distribute-v')) },
+      );
+    }
+    items.push({ label: 'Delete', hint: 'Del', onSelect: run(removeSelection) });
+  } else if (kind === 'edge') {
+    items.push({ label: 'Delete wire', hint: 'Del', onSelect: run(removeSelection) });
+  } else {
+    items.push(
+      { label: 'Paste', hint: 'Ctrl+V', onSelect: run(pasteClipboard) },
+      { label: 'Auto-layout', hint: 'Ctrl+Shift+L', onSelect: run(autoLayout) },
+      { label: 'Bookmark this view', hint: 'Ctrl+B', onSelect: run(() => addBookmark(`View ${Date.now().toString(36).slice(-3)}`, viewport)) },
+      { label: 'Zoom in', onSelect: run(() => { void zoomIn(); }) },
+      { label: 'Zoom out', onSelect: run(() => { void zoomOut(); }) },
+      { label: 'Fit view', onSelect: run(() => { void fitView({ padding: 0.15 }); }) },
+    );
+  }
+
+  return (
+    <div
+      className="context-menu"
+      style={{ left: x, top: y }}
+      role="menu"
+      onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      {items.map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          role="menuitem"
+          className="context-menu-item"
+          disabled={item.disabled}
+          onClick={item.onSelect}
+        >
+          <span>{item.label}</span>
+          {item.hint && <kbd>{item.hint}</kbd>}
+        </button>
+      ))}
+    </div>
   );
 }

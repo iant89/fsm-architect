@@ -31,6 +31,12 @@ export interface Snapshot {
   vars: Record<string, Scalar>;
   outputs: Record<string, boolean>;
   outcome?: EndOutcome;
+  /** Resources currently held by this machine (spec §8.5). */
+  resources: Record<string, boolean>;
+  /** Results recorded via `recordResult`, in order. */
+  results: string[];
+  /** Pending timers at this point in the run (spec §11.2 timer queue). */
+  timers: { name: string; expiry: number }[];
 }
 
 export type TraceEntryType =
@@ -59,6 +65,10 @@ export interface TraceEntry {
   snapshot: Snapshot;
   /** True on state-entry boundaries (invariant checks evaluate here). */
   boundary?: boolean;
+  /** Set on notes that report a resource conflict (spec §10.6). */
+  resourceConflict?: boolean;
+  /** Stable compiled-transition id when this entry belongs to a transition (§16). */
+  transitionId?: string;
 }
 
 export interface RunStats {
@@ -67,6 +77,9 @@ export interface RunStats {
   unhandled: { t: number; event: string }[];
   visitedStateIds: Set<string>;
   fault?: string;
+  resourceConflicts: { t: number; resource: string; reason: string }[];
+  /** Timer names that were started and never fired/cancelled before the run ended. */
+  activeTimers: string[];
 }
 
 export interface MachineSession {
@@ -118,11 +131,15 @@ export function createSession(
   const trace: TraceEntry[] = [];
   const queue: QueueEntry[] = [];
   const timers = new Map<string, { expiry: number; gen: number }>();
+  const resources: Record<string, boolean> = {};
+  const results: string[] = [];
   const stats: RunStats = {
     steps: 0,
     firedTransitions: 0,
     unhandled: [],
     visitedStateIds: new Set(),
+    resourceConflicts: [],
+    activeTimers: [],
   };
 
   function clampVar(name: string, value: Scalar): Scalar {
@@ -135,7 +152,15 @@ export function createSession(
   }
 
   function snapshot(): Snapshot {
-    return { stateId: currentStateId, vars: { ...vars }, outputs: { ...outputs }, outcome };
+    return {
+      stateId: currentStateId,
+      vars: { ...vars },
+      outputs: { ...outputs },
+      outcome,
+      resources: { ...resources },
+      results: [...results],
+      timers: [...timers.entries()].map(([name, t]) => ({ name, expiry: t.expiry })).sort((a, b) => a.expiry - b.expiry),
+    };
   }
 
   function push(
@@ -199,17 +224,48 @@ export function createSession(
       case 'cancelTimer':
         timers.delete(a.timer);
         break;
+      case 'reserveResource':
+        if (resources[a.resource]) {
+          stats.resourceConflicts.push({ t: now, resource: a.resource, reason: 'already-held' });
+          push('note', `Resource "${a.resource}" is already reserved — reserve request ignored.`, {
+            nodeId: ca.nodeId,
+            stateId: currentStateId,
+            resourceConflict: true,
+          });
+        } else {
+          resources[a.resource] = true;
+        }
+        break;
+      case 'releaseResource':
+        if (!resources[a.resource]) {
+          stats.resourceConflicts.push({ t: now, resource: a.resource, reason: 'not-held' });
+          push('note', `Resource "${a.resource}" is not reserved — release request ignored.`, {
+            nodeId: ca.nodeId,
+            stateId: currentStateId,
+            resourceConflict: true,
+          });
+        } else {
+          resources[a.resource] = false;
+        }
+        break;
+      case 'recordResult':
+        results.push(a.result);
+        push('note', `Recorded result "${a.result}"`, {
+          nodeId: ca.nodeId,
+          stateId: currentStateId,
+        });
+        break;
       case 'log':
         break;
     }
     push('action', summary, { nodeId: ca.nodeId, actionKind: a.kind, stateId: currentStateId });
   }
 
-  function enterState(stateId: string, verb: 'Entered' | 'Initial state'): void {
+  function enterState(stateId: string, verb: 'Entered' | 'Initial state'): TraceEntry {
     currentStateId = stateId;
     stats.visitedStateIds.add(stateId);
     const info = machine.states.get(stateId);
-    push('enter', `${verb} "${stateName(stateId)}"`, {
+    const entry = push('enter', `${verb} "${stateName(stateId)}"`, {
       stateId,
       boundary: true,
       nodeId: stateId,
@@ -223,6 +279,7 @@ export function createSession(
         boundary: true,
       });
     }
+    return entry;
   }
 
   function deliver(event: string, payload: Record<string, Scalar>, t: number): void {
@@ -283,9 +340,11 @@ export function createSession(
       stateId: currentStateId,
       nodeId: currentStateId,
       edgeIds: chosen.edgeIds,
+      transitionId: chosen.id,
     });
     for (const ca of chosen.actions) applyAction(ca);
-    enterState(chosen.to, 'Entered');
+    const entered = enterState(chosen.to, 'Entered');
+    entered.transitionId = chosen.id;
   }
 
   function processOne(entry: QueueEntry): void {
@@ -358,6 +417,7 @@ export function createSession(
           break;
         }
       }
+      stats.activeTimers = [...timers.keys()];
       return trace.slice(before);
     },
   };

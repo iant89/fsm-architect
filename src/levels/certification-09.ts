@@ -90,12 +90,12 @@ export const CERT09_LEVELS: LevelDef[] = [
       'Two transfers complete, then the line parks',
       'Reset during the wait or the handoff cancels everything cleanly',
     ],
-    passScore: 700,
+    passScore: 760,
     parNodes: 26,
     hints: [
-      'Each completion lands its ready flag first; the hub then routes: both ready → handoff, one ready → wait state that keeps the other cycle timer running.',
-      'The hub entry clears the sync lamp so the both-ready invariant is safe at hub boundaries.',
-      'Park via a transfers≥2 check in the hub ladder — the run-to-completion simulator never stops on its own.',
+      "Two machines cycle independently and a shared handoff condition is checked from their ready flags.",
+      "The handoff condition must always be safe when it is evaluated, so the sync lamp is clear whenever both-ready is checked.",
+      "A completion marks its machine ready; when both are ready the handoff occurs; once the transfer count reaches two the system parks.",
     ],
     scenarios: [
       {
@@ -196,12 +196,12 @@ export const CERT09_LEVELS: LevelDef[] = [
       'A lost ack forces a resend; retries are counted',
       'A downgraded holder can be legitimately preempted',
     ],
-    passScore: 700,
+    passScore: 760,
     parNodes: 30,
     hints: [
-      'Priority is numeric (1 std, 2 urgent) so the hub ladder can compare requester against holder with plain conditions.',
-      'Preemption needs its own resting state per victim — the entry shows the revoke lamp, the next grant clears it.',
-      'The ack watchdog restarts on every re-entry into a holding state; expiry resends only while ackOk is false.',
+      "Priority is numeric so requesters and holders can be compared directly; the newest request per class is kept.",
+      "Preemption is visible behaviour: the revoked victim is reported before the next grant clears it.",
+      "A watchdog restarts whenever a holding condition is re-entered and, on expiry, resends only while acknowledgement is outstanding.",
     ],
     scenarios: [
       {
@@ -311,12 +311,12 @@ export const CERT09_LEVELS: LevelDef[] = [
       'A pressure spike during mixing trips before reaction starts',
       'Normalized readings do not clear a latched trip',
     ],
-    passScore: 700,
+    passScore: 760,
     parNodes: 28,
     hints: [
-      'Readings are continuous payloads, so the landing ladders store band representatives (temp 40/70/90, pressure 5/8/12) — the trip guards only care about the thresholds.',
-      'Trip checks live in the hub ladder ahead of the phase routing, guarded by the active phases.',
-      'Stage timers are started by phase entries and cancelled by the trip entry.',
+      "Sensor readings are continuous; only the threshold bands matter for the trip decisions.",
+      "Trip checks take precedence over normal phase progression and are gated by the active phases.",
+      "Each phase runs for its own time; a trip during an active phase cancels the stage timer and enters the trip condition.",
     ],
     scenarios: [
       {
@@ -418,12 +418,12 @@ export const CERT09_LEVELS: LevelDef[] = [
       'Repair returns the truck to the loader queue',
       'A truck broken while loading frees the loader immediately',
     ],
-    passScore: 700,
+    passScore: 760,
     parNodes: 34,
     hints: [
-      'Positions are enum variables; the hub ladder routes on the (pos1, pos2) pair and its leaves start the next stage timer.',
-      'Timer landings check the truck is not broken before advancing it — guards read the broken flag landed earlier.',
-      'Breakdown of the loading truck lands pos=broken, and the hub hands the loader to the waiting partner in the same evaluation.',
+      "Each truck's position is one of a small set of named places; the loader serves one truck at a time.",
+      "Timer-driven advances must check whether the truck broke down before moving it on.",
+      "A breakdown during loading hands the loader to the waiting partner in the same evaluation; the broken truck is not advanced.",
     ],
     scenarios: [
       {
@@ -524,12 +524,12 @@ export const CERT09_LEVELS: LevelDef[] = [
       'Silence during a critical fault escalates until a report lands',
       'Unreported oxygen failure escalates on watchdog expiry',
     ],
-    passScore: 700,
+    passScore: 760,
     parNodes: 30,
     hints: [
-      'Sixteen flag combinations, sixteen resting states — generated entries compute the five lamps from the flags, and the watchdog starts only in the comms-healthy states.',
-      'Report landings clear commFault before the hub routes, so the watchdog restarts in the resulting state entry.',
-      'Escalation is a lamp formula (commFault AND any bad flag), so it can never disagree with the flags at a boundary.',
+      "Five alarm lamps are derived from six independent flags; consistency at every boundary is the requirement.",
+      "Communication faults are cleared before status is re-evaluated so the watchdog restarts in a comms-healthy condition.",
+      "Escalation is on exactly when comms are faulty and any alarm flag is set; the watchdog is active only while comms are healthy.",
     ],
     scenarios: [
       {
@@ -638,12 +638,12 @@ export const CERT09_LEVELS: LevelDef[] = [
       'A mid-move fault returns the container and lights the fault lamp',
       'Repair returns the crane to rotation',
     ],
-    passScore: 700,
+    passScore: 760,
     parNodes: 30,
     hints: [
-      'Dispatch lives in the hub leaves: idle + healthy + queue>0 + yard<3 starts that crane\'s move timer and dequeues.',
-      'Completions land moved/yard/busy updates, then the hub either redispatches or rests in the matching crane-configuration state.',
-      'Fault landings branch on whether the crane was carrying: container back to queue only if it was busy.',
+      "Cranes dispatch only from a healthy idle condition when work is queued and the yard has capacity.",
+      "Completions update moved, yard and busy counts and then re-evaluate dispatch; a faulted crane branches on whether it was carrying.",
+      "A fault on a busy crane returns the container to the queue; a fault on an idle crane does not; dispatch chooses an idle healthy crane when a job exists.",
     ],
     scenarios: [
       {
@@ -751,12 +751,12 @@ export const CERT09_LEVELS: LevelDef[] = [
       'Losing B while on B blackouts until A is repaired and synced',
       'Both sources never feed at once',
     ],
-    passScore: 700,
+    passScore: 760,
     parNodes: 30,
     hints: [
-      'Phase is a variable; the hub ladder routes on (phase, aOk, bOk) while phase timers chain detect → transfer → dwell → return.',
-      'The fault lamp is owned by the A-event landings, not state entries — A\'s health changes independently of phase.',
-      'Entering a transfer cancels the dwell timer so a stale expiry cannot fire into the wrong phase.',
+      "Source health (A and B) changes independently of the power phase, and phases follow a timed sequence.",
+      "The fault lamp is owned by source-health events, not by phase transitions, so the two never disagree.",
+      "Phases move detect \u2192 transfer \u2192 dwell \u2192 return on their timers; entering transfer cancels the dwell timer so a stale expiry cannot fire.",
     ],
     scenarios: [
       {
@@ -857,12 +857,12 @@ export const CERT09_LEVELS: LevelDef[] = [
       'Repairing cell 3 restarts only cell 3',
       'A permanently faulted cell blocks shipping forever',
     ],
-    passScore: 700,
+    passScore: 760,
     parNodes: 32,
     hints: [
-      'Done and fault masks (3+3 flags) index the resting states; entries compute cell lamps as !done && !fault.',
-      'Cell timers start once per set — at line start and after each ship sync — never on ordinary re-entries.',
-      'Completion landings check the cell\'s fault flag first: a faulted cell\'s part never lands.',
+      "Cell states combine done and fault flags; a cell's lamp shows exactly when it is neither done nor faulted.",
+      "Cell timers start once per production set \u2014 at line start and after a ship synchronization \u2014 not on ordinary re-entries.",
+      "Completions are ignored for faulted cells; the ship boundary restarts every cell's timer; line start begins the first set.",
     ],
     scenarios: [
       {
@@ -959,12 +959,12 @@ export const CERT09_LEVELS: LevelDef[] = [
       'An unresolved incident escalates at 30 ticks',
       'Critical always holds a crew',
     ],
-    passScore: 700,
+    passScore: 760,
     parNodes: 34,
     hints: [
-      'Model crews as two severity slots; pending and preempted incidents share the pendSev slot (most severe kept).',
-      'Dispatch and preempt decisions are computed per hub leaf from the landed (slot1, slot2, pendSev) triple.',
-      'The escalation timer restarts on every dispatch; resolving cancels it and clears the latch.',
+      "Two severity slots hold current incidents; one waiting slot keeps the most severe pending incident.",
+      "Dispatch and preemption are decided from the slot contents at the moment an event lands.",
+      "A more severe incident preempts a less severe active one; the escalation timer restarts on each dispatch and resolving clears the latch.",
     ],
     scenarios: [
       {
@@ -1079,12 +1079,12 @@ export const CERT09_LEVELS: LevelDef[] = [
       'After healing, pre-partition epochs are stale; the fresh epoch works',
       'Stale bursts never move the controller',
     ],
-    passScore: 700,
+    passScore: 760,
     parNodes: 34,
     hints: [
-      'Command payloads land in cmdEpoch/cmdMode first; a dedicated command ladder then accepts or rejects against (partitioned, phase, epoch).',
-      'Resync is a phase: healing enters syncing (5 ticks), whose expiry bumps the epoch and returns to normal.',
-      'Accept leaves copy the landed mode/epoch as literals per command value — the epoch comparison is enumerated, never var-to-var.',
+      "Command payloads are validated against the current partition state, phase and command epoch before being accepted.",
+      "Healing runs through a timed resynchronisation phase that advances the epoch before normal operation resumes.",
+      "A command is accepted only when its epoch matches the current epoch and its mode is valid for the phase; resync runs five ticks then bumps the epoch.",
     ],
     scenarios: [
       {

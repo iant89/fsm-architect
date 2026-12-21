@@ -96,12 +96,12 @@ export const CERT08_LEVELS: LevelDef[] = [
       'An emergency call jumps ahead of a waiting normal call',
       'The two car lamps are never lit together',
     ],
-    passScore: 700,
+    passScore: 720,
     parNodes: 36,
     hints: [
-      'Calls store by class: the priority payload routes each call into its own pending slot (latest of each class wins).',
-      'Before the position-match ladder runs, copy the chosen slot floor into callFloor (emergency slot first) with a small equality ladder.',
-      'Call → store by priority → hub → [no car committed? A : A busy? B : keep queued] — floor chosen emergency-first.',
+      "Calls carry a priority class; the controller must remember the newest pending call of each class until a car serves it.",
+      "Decide which floor to send from the remembered calls, then whether a free car is dispatched or the call stays waiting.",
+      "A call updates the waiting set by class; an emergency pending call is served before a normal one; a busy car takes the other car or keeps the call queued.",
     ],
     scenarios: [
       {
@@ -215,12 +215,12 @@ export const CERT08_LEVELS: LevelDef[] = [
       'A fault blocks override until reset',
       'Running never coincides with fault',
     ],
-    passScore: 700,
+    passScore: 720,
     parNodes: 26,
     hints: [
-      'Mode lives in a variable; the hub routes auto/manual/faulted from it after every event lands.',
-      'Authorization and fault checks are condition chains on the override path — denials count and light the lamp without changing mode.',
-      'Override → authorized ∧ auto ? manual (count it) : denied (count it). Fault → faulted from anywhere; reset → auto.',
+      "The system is always in exactly one operating mode, and mode changes are driven by events including denials.",
+      "Authorization must be checked before switching modes; faults take priority from any state, and reset always returns to automatic.",
+      "An override request switches mode only when authorized; a denied request is counted and reported without changing mode; a fault moves to faulted from anywhere.",
     ],
     scenarios: [
       {
@@ -335,12 +335,12 @@ export const CERT08_LEVELS: LevelDef[] = [
       'Repair returns a pack to the rotation',
       'Only one pack ever charges at once',
     ],
-    passScore: 700,
+    passScore: 720,
     parNodes: 24,
     hints: [
-      'Selection lives in the hub: compound AND conditions pick the lowest healthy level (ties to the lower pack).',
-      'The selected pack is a variable — a charge tick increments exactly that pack, then the hub re-selects.',
-      'Tick → selected level+1 → hub → weakest healthy pack below level 3, else none charging.',
+      "Charging is directed at exactly one healthy pack at a time, chosen from the current charge levels.",
+      "Each charge tick advances the chosen pack and then re-evaluates which pack should receive the next tick.",
+      "The next tick goes to the lowest healthy pack that is not yet full; when none qualifies, no pack is charging.",
     ],
     scenarios: [
       {
@@ -443,12 +443,12 @@ export const CERT08_LEVELS: LevelDef[] = [
       'A train passing during securing clears safely',
       'Green never coincides with barrier or train lamps',
     ],
-    passScore: 700,
+    passScore: 720,
     parNodes: 14,
     hints: [
-      'Four resting states — open, securing, closed, raising — each carrying its own lamps and timer.',
-      'The secure timer guards the barrier; an early trainPassed in securing skips straight to raising.',
-      'Detected → securing (8) → closed → passed → raising (6) → open.',
+      "The crossing cycles through four conditions \u2014 open, securing, closed, raising \u2014 each with its own lamps and timing.",
+      "The timing delays separate one condition from the next, and an early clear may shorten a wait.",
+      "Detection begins securing and its delay; the barrier is fully down when secured; a passed train starts raising; raising finishes back at open.",
     ],
     scenarios: [
       {
@@ -558,12 +558,12 @@ export const CERT08_LEVELS: LevelDef[] = [
       'E-stop halts all; reset without inspection is refused',
       'After inspection and reset, work resumes and completes',
     ],
-    passScore: 700,
+    passScore: 720,
     parNodes: 28,
     hints: [
-      'Work, zone, and stop flags live in variables; the hub routes to the matching robot configuration after every event lands.',
-      'Zone lamps are owned by the zone event chains; robot lamps by the configuration entries.',
-      'E-stop cancels both work timers; a completion only counts when its robot was actually running.',
+      "Work, zone and stop conditions are tracked as independent state that persists between events.",
+      "Zone and stop updates must update the corresponding lamps, while completions only count when the robot was actually working.",
+      "An emergency stop cancels both work timers and blocks completions; a completion counts only for a robot that was running; work restarts only after release.",
     ],
     scenarios: [
       {
@@ -666,12 +666,12 @@ export const CERT08_LEVELS: LevelDef[] = [
       'Critical load is preserved through capacity drops',
       'A requested critical load preempts normal B',
     ],
-    passScore: 700,
+    passScore: 740,
     parNodes: 30,
     hints: [
-      'Powered sets are resting configurations; the hub ladder walks critical → normal A → normal B against capacity.',
-      'The shed lamp belongs to the hub path into each configuration — it is a property of the branch taken.',
-      'Change → land in hub → allocate units in priority order → configuration, shed lamp set by the branch.',
+      "Available generating capacity decides which load classes stay powered, in priority order.",
+      "When demand changes, the set of powered loads changes together so the total never exceeds capacity.",
+      "Critical load stays powered if it fits; then normal A, then normal B, each only if remaining capacity allows; the shedding lamp shows when not everything is served.",
     ],
     scenarios: [
       {
@@ -800,12 +800,12 @@ export const CERT08_LEVELS: LevelDef[] = [
       'Evacuation latches, then clears below gas 3',
       'Airflow loss boosts fan speed without the alarm',
     ],
-    passScore: 700,
+    passScore: 740,
     parNodes: 26,
     hints: [
-      'Readings land in variables first; the hub derives fan speed from band × airflow after every landing.',
-      'Evacuation is a latched flag — set by the trigger conditions, cleared only below gas 3.',
-      'Reading → hub → [latched ∧ gas≥3 ? evac : trigger ? latch+evac : fan by band, boosted if airflow lost].',
+      "Gas readings fall into bands; fan speed depends on the band and on whether airflow is available.",
+      "An evacuation condition must latch: once triggered it stays set until gas returns to a safe band.",
+      "Readings adjust the fan; a high band or lost airflow triggers evacuation and latches it; evacuation clears only once gas is back below band 3.",
     ],
     scenarios: [
       {
@@ -921,12 +921,12 @@ export const CERT08_LEVELS: LevelDef[] = [
       'Flame loss in running faults; reset restarts cleanly',
       'An invalid sensor denies the start',
     ],
-    passScore: 700,
+    passScore: 740,
     parNodes: 30,
     hints: [
-      'Mode is a variable routed by the hub; each mode state owns its lamps and its timer.',
-      'Ignition retries count in a variable — flameLost in igniting re-enters igniting until the third failure faults.',
-      'Start → purging (10) → igniting (5) → heating (20) → running. FlameLost → retry or fault by tries.',
+      "The furnace moves through a fixed startup sequence, each step held for its own time.",
+      "Ignition may fail and be retried a bounded number of times before the system declares a fault.",
+      "Startup waits through purge, ignition and heat before running; a lost flame returns to ignition while attempts remain, otherwise faults; shutdown is safe from any step.",
     ],
     scenarios: [
       {
@@ -1040,12 +1040,12 @@ export const CERT08_LEVELS: LevelDef[] = [
       'An emergency preempts a normal holder (revocation counted)',
       'Direction lamps never show two directions at once',
     ],
-    passScore: 700,
+    passScore: 740,
     parNodes: 34,
     hints: [
-      'Holder and reserved direction are variables — lamps are synced atomically from them at the hub.',
-      'Pending slots are depth-1 per class: a newer request overwrites its class slot.',
-      'Request → free ? grant : emergency ∧ normal holder ? revoke + grant : store pending. Clear → grant by priority.',
+      "Only one direction may be reserved at a time; each direction can have at most one waiting request.",
+      "An emergency request may take the intersection from a normal holder; a newer request replaces an older one of the same class.",
+      "A request is granted when free; an emergency request revokes a normal holder and is granted; otherwise it waits; clearing grants the waiting request by priority.",
     ],
     scenarios: [
       {
@@ -1164,12 +1164,12 @@ export const CERT08_LEVELS: LevelDef[] = [
       'North rides through its own fault on the tie',
       'North darkens only when every section has faulted',
     ],
-    passScore: 700,
+    passScore: 740,
     parNodes: 20,
     hints: [
-      'Eight configurations for the three fault flags — entries set every lamp from the flag combination.',
-      'North is lit when ¬faultN, or when the tie can feed it; the tie lamp marks exactly the faulted-north-with-healthy-neighbor case.',
-      'Fault/repair → set the flag → hub → configuration by (faultN, faultE, faultS).',
+      "Each of three sources can be faulted independently; lamps must reflect the fault combination including the tie-line case.",
+      "North stays powered when healthy or when the tie can feed it; a tie lamp marks the faulted-north-with-healthy-neighbour case.",
+      "Faults and repairs update the flags; every flag combination produces a consistent lamp set; the tie lamp is on only in the documented case.",
     ],
     scenarios: [
       {
