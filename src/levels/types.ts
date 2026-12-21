@@ -87,7 +87,7 @@ export const CERTIFICATIONS: CertificationMeta[] = [
       'Hydraulic press controller',
       'Mine conveyor and crusher',
     ],
-    playable: false,
+    playable: true,
   },
   {
     index: 4,
