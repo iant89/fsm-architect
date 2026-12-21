@@ -85,7 +85,7 @@ export const CERT06_LEVELS: LevelDef[] = [
     hints: [
       'Running re-enters itself on every feedback pulse — that re-entry is what restarts the watchdog.',
       'The faulted state only has to cut outputs, cancel the watchdog, and count the fault on entry.',
-      'Idle —start→ Running (watchdog 30); pulse → Running; watchdog timeout or failureSignal → Faulted; reset → clear count → Idle.',
+      'Starting runs the motor with a 30-tick watchdog; a watchdog expiry or failure signal faults the machine, and reset clears the fault count and returns to idle.',
     ],
     scenarios: [
       {
@@ -191,8 +191,8 @@ export const CERT06_LEVELS: LevelDef[] = [
     parNodes: 12,
     hints: [
       'Count attempts on entering Trying — the count is then settled before any failure branch reads it.',
-      'Chain conditions on attempts (1 → 10 ticks, 2 → 20, 3 → 40, anything else → permanent failure).',
-      'Idle → Trying (attempts+1, 25-tick timer) —ack→ Connected; fail/timeout → branch on attempts → Backoff₁₀/₂₀/₄₀ → Trying, or Failed.',
+      'Handle the attempt count by case: the first failure waits 10 ticks, the second 20, the third 40, and anything beyond that gives up permanently.',
+      'Each attempt increments the count and starts a 25-tick timer; an acknowledgement connects, while failure or timeout waits for a backoff chosen by the attempt count and then retries, or fails permanently after the fourth.',
     ],
     scenarios: [
       {
@@ -292,7 +292,7 @@ export const CERT06_LEVELS: LevelDef[] = [
     hints: [
       'Spin-up is a state with its own timer: enter it on primaryFailed, leave it on timerExpired to Backup.',
       'Repair during spin-up or backup both return to Primary — and Primary\'s entry cancels any spin-up timer.',
-      'Off —start→ Primary —tempHigh→ Primary; —primaryFailed→ SpinUp(15) —timeout→ Backup —repaired→ Primary.',
+      'On start the primary cooling runs, and a normal temperature high changes nothing. A primary failure spins the backup up over 15 ticks, and repair returns cooling to the primary.',
     ],
     scenarios: [
       {
@@ -381,7 +381,7 @@ export const CERT06_LEVELS: LevelDef[] = [
     hints: [
       'Three timers, three states: pause (dwell), clear (reverse), probe (forward) — each state advances on its own expiry. Cancel the other stages\' timers on entry, or a stale expiry from an abandoned stage fires timerExpired into the wrong state.',
       'Count failed probes after the increment has landed: bump in a path action, emit an internal event back into the dwell state, then branch on the count.',
-      'Running —blockage→ Dwell(15) → Clearing(10) → Probing(10) —survives→ Running; —blockage→ count → ≥2 ? Faulted : Dwell.',
+      'A blockage starts a 15-tick dwell, then 10 ticks of clearing and 10 ticks of probing; surviving returns to running, while another blockage during the sequence counts toward a second one that faults the machine.',
     ],
     scenarios: [
       {
@@ -489,7 +489,7 @@ export const CERT06_LEVELS: LevelDef[] = [
     hints: [
       'Three thermal states for charging (fast/reduced/disconnected) plus a cooled-waiting state after disconnect.',
       'Disconnected is sticky: only tempNormal moves it on (to the waiting state), never straight back to charging.',
-      'Fast —warn→ Reduced —normal→ Fast; either —critical→ Disconnected —normal→ Cooled —insert→ Fast; complete sensor → Done.',
+      'A warning reduces cooling and recovery restores it; either critical condition disconnects, normal restores cooling, and reinsertion returns to fast charging while a complete sensor finishes the job.',
     ],
     scenarios: [
       {
@@ -584,9 +584,9 @@ export const CERT06_LEVELS: LevelDef[] = [
     passScore: 700,
     parNodes: 7,
     hints: [
-      'The emergency states form a one-way chain: stopped → rescuing (timer) → awaiting inspection → idle.',
+      'The emergency sequence is one way only: stopped, then rescuing with a timer, then awaiting inspection, then back to idle.',
       'Refused ride requests still need a listener: self-loops in the emergency states that change nothing.',
-      'Idle/Moving —emergency→ Stopped —rescueStarted→ Rescuing(20) —timeout→ Inspecting —passed→ Idle.',
+      'An emergency from ready or moving stops the robot; rescue start begins a 20-tick rescue, whose expiry moves to inspection, and a passed inspection returns to idle.',
     ],
     scenarios: [
       {
@@ -685,7 +685,7 @@ export const CERT06_LEVELS: LevelDef[] = [
     hints: [
       'The verify state is just a timed resting state: restored pressure enters it, expiry leaves it to Running.',
       'A pressure loss during verification goes back to Isolated, whose entry cancels the verify timer.',
-      'Running —lost→ Isolated —restored→ Verifying(20) —timeout→ Running; —lost→ Isolated; startPump in Isolated is refused (self-loop).',
+      'A lost pump is isolated; restoring starts a 20-tick verification that returns to running. While isolated, another loss changes nothing and a start attempt is refused.',
     ],
     scenarios: [
       {
@@ -781,7 +781,7 @@ export const CERT06_LEVELS: LevelDef[] = [
     hints: [
       'Suspended and Testing are separate resting states (the diagnostic timer ends the first, the verdict event ends the second).',
       'The suspended lamp stays lit through Testing — the cell is still not producing.',
-      'Producing —checkerFault→ Suspended(20) → Testing —passed→ Producing / —failed→ Shutdown —reset→ Idle.',
+      'A checker fault suspends production for 20 ticks before testing; a pass resumes production, a fail shuts down, and reset returns to idle.',
     ],
     scenarios: [
       {
@@ -988,7 +988,7 @@ export const CERT06_LEVELS: LevelDef[] = [
     hints: [
       'Classify first (payload severity), count minors on the path, land the count, then branch on the escalation threshold.',
       'A fault during isolation counts too — it follows the same classify-and-count route.',
-      'Running —minor→ count → Isolated(15) —timeout→ Running; count ≥3 or major → Stopped; reset → clear → Idle.',
+      'Minor faults increment a count and isolate the machine for 15 ticks before it resumes; reaching three faults or a major fault stops the machine, and reset clears the count and returns to idle.',
     ],
     scenarios: [
       {

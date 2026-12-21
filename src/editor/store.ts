@@ -48,8 +48,10 @@ import { defaultNodeData, uid } from '../fsm/model/types';
 import type { LevelDef } from '../levels/types';
 import { SANDBOX_CATALOGS, getLevel } from '../levels';
 import { loadSandboxCatalogs, saveSandboxCatalogs, clearSandboxCatalogs, loadHintUsage, saveHintUsage, saveFailureRecord, loadFailureRecord, clearFailureRecord, type SandboxCatalogs } from '../persistence/storage';
-import { clearGraph, loadGraph, recordResult, saveGraph, loadGroups, saveGroups, loadBookmarks, saveBookmarks } from '../persistence/storage';
+import { clearGraph, loadGraph, loadProgress, recordResult, resetProgress, saveGraph, loadGroups, saveGroups, loadBookmarks, saveBookmarks } from '../persistence/storage';
 import { sfx } from '../effects/sound';
+import { loadReferenceSolution } from '../simulator/solutions';
+import { consumeCheat, getCheatFlags } from '../app/cheatState';
 
 export type FNode = Node<EditorNodeData, NodeKind>;
 export type FEdge = Edge<EditorEdgeData>;
@@ -298,6 +300,16 @@ interface EditorState {
   toggleChallenge: (id: string) => void;
   showHint: () => void;
   notify: (msg: string) => void;
+  /** Cheat: replace the current design with the level's reference solution. */
+  revealSolution: () => Promise<boolean>;
+  /** Cheat: mark the level passed with a perfect score. */
+  cheatPassLevel: () => void;
+  /** Cheat: unlock every level in the campaign (persisted). */
+  cheatUnlockAll: () => void;
+  /** Cheat: reveal all three hint levels for the current level. */
+  cheatRevealHints: () => void;
+  /** Cheat: wipe all campaign progress. */
+  cheatResetProgress: () => void;
 
   /* playback */
   setPlaybackIndex: (index: number) => void;
@@ -1090,7 +1102,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         nodeCount: s.nodes.length,
         parNodes: level.parNodes,
         passScore: level.passScore,
-        hintLevel: s.hintLevel,
+        hintLevel: getCheatFlags().unlimited ? 0 : s.hintLevel,
         weights: level.weights,
         challenges: s.challenges,
       };
@@ -1197,6 +1209,99 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const usage = loadHintUsage();
       usage[String(s.level.id)] = next;
       saveHintUsage(usage);
+    },
+
+    revealSolution: async () => {
+      const s = get();
+      if (!s.level) {
+        s.notify('Solutions only exist for campaign levels.');
+        return false;
+      }
+      if (!consumeCheat('buildSolution')) {
+        s.notify('Cheat limit reached — enable unlimited cheats in the cheat menu.');
+        sfx.error();
+        return false;
+      }
+      const graph = await loadReferenceSolution(s.level.id);
+      if (!graph) {
+        s.notify(`No reference solution is bundled for level ${s.level.id}.`);
+        sfx.error();
+        return false;
+      }
+      // Imported through the normal path so validation, undo history and compile
+      // all behave exactly like a manual import.
+      const ok = s.importGraph(graph);
+      if (ok) {
+        get().autoLayout();
+        s.notify(`Cheat: built the reference solution for level ${s.level.id}.`);
+      }
+      return ok;
+    },
+
+    cheatPassLevel: () => {
+      const s = get();
+      const level = s.level;
+      if (!level) {
+        s.notify('Open a campaign level first.');
+        return;
+      }
+      if (!consumeCheat('passLevel')) {
+        s.notify('Cheat limit reached — enable unlimited cheats in the cheat menu.');
+        sfx.error();
+        return;
+      }
+      recordResult(level.id, 1000, 'Master Engineer', true, 0);
+      clearFailureRecord(level.id);
+      set({ hasStoredFailure: false });
+      s.notify(`Cheat: level ${level.id} marked passed with 1000 points.`);
+      sfx.success();
+    },
+
+    cheatUnlockAll: () => {
+      const s = get();
+      if (!consumeCheat('unlockAll')) {
+        s.notify('Cheat limit reached — enable unlimited cheats in the cheat menu.');
+        sfx.error();
+        return;
+      }
+      const progress = loadProgress();
+      for (let id = 1; id <= 100; id += 1) {
+        const prev = progress.levels[id];
+        if (prev?.passed) continue;
+        recordResult(id, Math.max(prev?.bestScore ?? 0, 700), prev?.medal ?? 'Competent', true, prev?.hintsUsed ?? 0);
+      }
+      s.notify('Cheat: all 100 levels unlocked.');
+      sfx.success();
+    },
+
+    cheatRevealHints: () => {
+      const s = get();
+      if (!s.level) {
+        s.notify('Open a campaign level first.');
+        return;
+      }
+      if (!consumeCheat('revealHints')) {
+        s.notify('Cheat limit reached — enable unlimited cheats in the cheat menu.');
+        sfx.error();
+        return;
+      }
+      set({ hintLevel: 3 });
+      const usage = loadHintUsage();
+      usage[String(s.level.id)] = 3;
+      saveHintUsage(usage);
+      s.notify('Cheat: all three hints revealed.');
+    },
+
+    cheatResetProgress: () => {
+      const s = get();
+      if (!consumeCheat('resetProgress')) {
+        s.notify('Cheat limit reached — enable unlimited cheats in the cheat menu.');
+        sfx.error();
+        return;
+      }
+      resetProgress();
+      s.notify('Cheat: campaign progress cleared.');
+      sfx.error();
     },
 
     notify: (msg) => {

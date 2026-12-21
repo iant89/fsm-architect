@@ -89,7 +89,7 @@ export const CERT07_LEVELS: LevelDef[] = [
     hints: [
       'Queue counts move on path actions, then an internal counted event back into the green state branches on them.',
       'Two different switch triggers: queue-empty (counted event) and extension timeout (green timer) — both lead to the same clearance state.',
-      'NS Green —empty∧EW waiting→ Clearance(5) → next by queues/lastDir; —timer→ same when EW waits; arrivals/passes just move the counters.',
+      'Green yields to waiting cross traffic after a five-tick clearance, and the next direction is decided from the queues and the last direction served; arrivals and passes only update the counters.',
     ],
     scenarios: [
       {
@@ -201,7 +201,7 @@ export const CERT07_LEVELS: LevelDef[] = [
     hints: [
       'Every count change lands back in a resting coordinator state, which then branches: idle / saturated / assign-again.',
       'Assignment is a loop: after dispatching one job, re-evaluate — a second free robot takes the next job in the same tick.',
-      'jobReceived → queued+1 → land → [queued>0 ∧ busy<2 ? dispatch (queued−1, busy+1) → land again] ; jobCompleted → busy−1 → same evaluation.',
+      'Incoming jobs join a queue; a job is dispatched whenever the queue is non-empty and fewer than two robots are busy, which decrements the queue and occupies one robot. Completion frees a robot and re-evaluates.',
     ],
     scenarios: [
       {
@@ -310,7 +310,7 @@ export const CERT07_LEVELS: LevelDef[] = [
     hints: [
       'A quiet hub state collects call stores; busyCar/phase variables remember what the hub cannot see in its lamps.',
       'Position equality is checked with OR-of-AND conditions over the three floors (posX == callFloor).',
-      'Call → store floor + hasCall → hub → assign A (doors if posA matches, else copy posA and travel) or B while A busy; doors expiry → free → assign queued call or idle.',
+      'A call records its floor and marks a call pending; a free elevator is assigned — opening doors if it is already on that floor, otherwise moving it there — and when doors finish, any waiting call is served or the elevator idles.',
     ],
     scenarios: [
       {
@@ -408,7 +408,7 @@ export const CERT07_LEVELS: LevelDef[] = [
     hints: [
       'Composite resting states (station1 only / station2 only / both) with per-station timers distinguished by payload name.',
       'Start station timers in assignment path actions, not state entries — re-entering a busy state must not restart the other station\'s cycle.',
-      'Arrival → queued+1 → hub → assign free station (dec queue, set busy, start its timer) → resting combo by busy flags; expiry → free station → hub re-evaluates.',
+      'An arrival queues a product, which is assigned to a free station that decrements the queue, becomes busy, and starts its timer; expiry frees the station and re-evaluates.',
     ],
     scenarios: [
       {
@@ -503,7 +503,7 @@ export const CERT07_LEVELS: LevelDef[] = [
     hints: [
       'Bay occupancy class lives in variables — free means class == none; the class is what preemption reads.',
       'Route through a hub: arrivals and completions both re-evaluate preemption first, then priority allocation.',
-      'Arrival → class queue+1 → hub → [critical waiting ∧ routine bay ? preempt] → [assign by class priority to free bays] → resting by occupancy; bay timer expiry frees by payload name.',
+      'Arrivals queue by class; a critical waiting patient preempts a routine bay, otherwise patients are assigned by class priority to free bays, and a bay timer frees that bay.',
     ],
     scenarios: [
       {
@@ -618,7 +618,7 @@ export const CERT07_LEVELS: LevelDef[] = [
     hints: [
       'Resting states per running-set (8 combinations) with entry lamps; a hub recomputes the set after every demand/failure change.',
       'Failure flags are booleans set by payload-routed chains, then the hub branches demand band × flags.',
-      'Change → land in hub → demand==0 ? none : ≤2 ? first healthy : ≤4 ? first two : all healthy (skipping failed flags).',
+      'Demand decides how many healthy pumps run: none at zero, the first healthy one up to two, the first two up to four, and every healthy pump above that, always skipping failed pumps.',
     ],
     scenarios: [
       {
@@ -732,7 +732,7 @@ export const CERT07_LEVELS: LevelDef[] = [
     hints: [
       'Per-destination queue counters; the free sorter picks by priority conditions on the counters.',
       'Sorting states decrement their queue on entry; recheck states increment it back on entry.',
-      'Arrival → queue+1 by destination → hub → free ? sortA/B/C by priority : current sort; misroute → recheckX(8) → hub.',
+      'Arrivals queue by destination; free sorters take the highest-priority non-empty destination, otherwise the current sort holds; a misroute schedules an eight-tick recheck.',
     ],
     scenarios: [
       {
@@ -827,7 +827,7 @@ export const CERT07_LEVELS: LevelDef[] = [
     hints: [
       'One shared stage timer restarted per stage entry; the hub routes by buffer levels after every transfer/deposit.',
       'The halted flag is checked first in routing — deposits during a halt land back in the halted state.',
-      'Deposit → buf1+1 → hub → [halted? halt : buf3>0 ? stage3 : buf2>0∧buf3<3 ? stage2 : buf1>0∧buf2<3 ? stage1 : idle]; stage expiry transfers one unit onward.',
+      'Deposits fill the first buffer; a halt stops the line, otherwise the line runs the furthest stage that has material and room; each stage expiry moves one unit onward.',
     ],
     scenarios: [
       {
@@ -950,7 +950,7 @@ export const CERT07_LEVELS: LevelDef[] = [
     hints: [
       'Eligibility is demand ∧ ¬fault per zone — encode it in chained AND conditions from the hub.',
       'Resting states per heated-set (including waiting variants) set all lamps on entry; fault lamps are set by the fault/repair paths themselves.',
-      'Any change → store flags → hub → [A∧B eligible → AB(+wait if C), A∧C → AC(+wait if B), A → A, B∧C → BC(+wait), B, C, else idle].',
+      'Each event updates the zone flags; the machine rests in the combination of active zones that matches the eligible pairs, adding a wait state when the third zone is also requested.',
     ],
     scenarios: [
       {
@@ -1075,7 +1075,7 @@ export const CERT07_LEVELS: LevelDef[] = [
     hints: [
       'One hub state; per-cell phase variables carry what the hub lamps cannot; timers are named per cell and phase.',
       'Evaluate shipping before starting new work — a holding cell claims a free dock ahead of idle cells taking parts.',
-      'Event → update phases/parts → hub → [holding∧dock free ? ship] → [idle∧parts>0 ? process] → timer expiry routes by payload timer name.',
+      'Each event updates the phases and part counts; a held finished product ships when the dock is free, and idle time processes new parts, while timer expiry is routed by the timer name.',
     ],
     scenarios: [
       {

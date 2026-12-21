@@ -76,7 +76,7 @@ export const CERT04_LEVELS: LevelDef[] = [
     hints: [
       'One timer named "phase" is enough: each lamp state starts it with that phase\'s duration and advances on timerExpired.',
       'A powered-off state needs its lamps dark and the phase timer cancelled, or a stale expiry will fire into it.',
-      'Green →(50) Amber →(10) Red →(40) → Green; powerCut from any phase lands in the dark state, powerRestore restarts at Green.',
+      'Each phase lasts its own duration before advancing to the next colour in the cycle; a power cut from any phase goes dark, and power restore begins again at green.',
     ],
     scenarios: [
       {
@@ -164,7 +164,7 @@ export const CERT04_LEVELS: LevelDef[] = [
     hints: [
       'Restarting a timer replaces its pending expiry — that is the whole hold-open mechanism.',
       'An approach while already open should re-enter the open state (or restart its timer) so the 40 ticks start over.',
-      'Closed —approach→ Open (start hold 40); Open re-triggers on approach/obstruction restart the timer; timerExpired or closeRequested → Closed.',
+      'An approach opens the door and starts a 40-tick hold; any approach or obstruction while open restarts that hold, and expiry or a close request closes the door.',
     ],
     scenarios: [
       {
@@ -250,7 +250,7 @@ export const CERT04_LEVELS: LevelDef[] = [
     hints: [
       'The countdown state starts the exitDelay timer on entry; timerExpired moves to Armed.',
       'Cancelling must withdraw the pending expiry, or it will arm the system after a disarm. And acknowledging movement must not restart the countdown: park it in a quiet state with no timer actions while the same timer keeps running.',
-      'Idle —arm→ Arming (lamp, 50-tick timer) —timeout→ Armed —intruder→ Alarm; disarmEntered returns Arming/Armed/Alarm to Idle; movement during the countdown parks in an action-free state until that same timer expires.',
+      'Arming counts down 50 ticks before it is armed, and an intruder then raises the alarm. Disarm from any stage returns to idle, and movement during the countdown waits for the same timer.',
     ],
     scenarios: [
       {
@@ -346,7 +346,7 @@ export const CERT04_LEVELS: LevelDef[] = [
     hints: [
       'Two timers, two jobs: "watch" supervises running, "grace" supervises the warning state.',
       'Activity while running re-enters the running state so the watch timer restarts.',
-      'Running —timeout(watch)→ Warning (30-tick grace) —activity→ Running; grace timeout → Shutdown; activity in Shutdown restarts.',
+      'A watchdog timeout moves operation into a 30-tick warning; activity returns to running, expiry shuts down, and activity during shutdown restarts.',
     ],
     scenarios: [
       {
@@ -433,7 +433,7 @@ export const CERT04_LEVELS: LevelDef[] = [
     hints: [
       'The watering state starts the "water" timer; its expiry is the only path to Done.',
       'Pause and stop both withdraw the timer — pausing withdraws it without ending the cycle.',
-      'Idle → Watering (80) → Done; pause → Paused (timer cancelled) → resume → Watering; stop → Idle from Watering or Paused.',
+      'Starting the cycle waters for 80 ticks and then finishes; pausing cancels the timer, resuming restarts watering, and stop from either active state returns to idle.',
     ],
     scenarios: [
       {
@@ -518,7 +518,7 @@ export const CERT04_LEVELS: LevelDef[] = [
     hints: [
       'timerExpired carries { timer: "preheat" | "cook" } — route it with a payload condition.',
       'Paused must cancel both timers, or a stray expiry fires into the paused state with no listener.',
-      'Preheating —timerExpired(preheat)→ Cooking —timerExpired(cook)→ Done; doorOpened from either heating state → Paused; doorClosed → Cooking.',
+      'Preheating warms for its duration and then cooks; cooking finishes after its own timer. Opening the door during either heating stage pauses, and closing it resumes cooking.',
     ],
     scenarios: [
       {
@@ -602,7 +602,7 @@ export const CERT04_LEVELS: LevelDef[] = [
     hints: [
       'Two timers again: "hold" guards the open state, "close" guards the closing state.',
       'Re-entering Open on obstruction restarts the hold; leaving Open for Closing starts the close timer.',
-      'Closed —call→ Open (hold 40) —timeout→ Closing (close 10) —timeout→ Closed; obstruction in Closing returns to Open.',
+      'A call opens the door for a 40-tick hold, then closing takes 10 ticks; an obstruction while closing reopens the door.',
     ],
     scenarios: [
       {
@@ -689,7 +689,7 @@ export const CERT04_LEVELS: LevelDef[] = [
     hints: [
       'Count exhausted attempts as the backoff ends: increment the counter on the way out of Backoff, then branch on it.',
       'The condition after Backoff decides: attempts ≥ 3 goes to Fault, otherwise back to Trying.',
-      'Trying (30-tick timer) —fail/timeout→ Backoff (50) → bump attempts → ≥3 ? Fault : Trying; ack anywhere in Trying → Connected.',
+      'Each try runs a 30-tick timer; a failure or timeout backs off for 50 ticks and increments attempts, giving up once three attempts have failed. An acknowledgement while trying connects.',
     ],
     scenarios: [
       {
@@ -782,7 +782,7 @@ export const CERT04_LEVELS: LevelDef[] = [
     hints: [
       'Branch on the insertion payload first: level == low charges fast, anything else charges slow.',
       'Both charging states share the same exits — completion, removal, overheat.',
-      'Idle —batteryInserted→ condition(level) → Fast(40)/Slow(120); timer or sensor → Complete; overheat → Fault; removal → Idle.',
+      'Inserting a battery starts fast or slow charging by level; the timer or a full sensor completes it, overheating faults it, and removal returns to idle.',
     ],
     scenarios: [
       {
@@ -876,7 +876,7 @@ export const CERT04_LEVELS: LevelDef[] = [
     hints: [
       'The same "stage" timer paces every stage: start it on entry, advance on expiry.',
       'Emergency stop must withdraw the stage timer, or an expiry will fire into the stopped state.',
-      'Running —shutdown→ S1 →(30) S2 →(30) S3 →(30) Off(verified); estopPressed from any running/stage state → EStopped; reset → Running.',
+      'A shutdown runs three 30-tick stages before reporting off-and-verified. An emergency stop from any active stage holds the machine until reset returns it to running.',
     ],
     scenarios: [
       {

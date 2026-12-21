@@ -756,7 +756,7 @@ export const CERT09_LEVELS: LevelDef[] = [
     hints: [
       "Source health (A and B) changes independently of the power phase, and phases follow a timed sequence.",
       "The fault lamp is owned by source-health events, not by phase transitions, so the two never disagree.",
-      "Phases move detect \u2192 transfer \u2192 dwell \u2192 return on their timers; entering transfer cancels the dwell timer so a stale expiry cannot fire.",
+      "Work advances through detection, transfer, dwell, and return on their timers; entering transfer cancels the dwell timer so a stale expiry cannot fire.",
     ],
     scenarios: [
       {

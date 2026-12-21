@@ -4,6 +4,7 @@ import { EditorScreen } from '../editor/EditorScreen';
 import { clearFailureRecord, clearGraph, loadProgress, type Progress } from '../persistence/storage';
 import { useSettings } from './settings';
 import { migrateFromLocalStorage } from '../persistence/idb';
+import { CheatMenu } from './CheatMenu';
 
 type View =
   | { kind: 'menu' }
@@ -92,6 +93,7 @@ export default function App() {
         />
       )}
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+      <CheatMenu />
     </div>
   );
 }
