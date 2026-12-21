@@ -163,6 +163,16 @@ export const IconPanelRight = (p: IconProps) => (
 export const IconSliders = (p: IconProps) => (
   <Svg {...p}><path d="M4 7h8M18 7h2M4 17h2M12 17h8" /><circle cx="15" cy="7" r="2.2" /><circle cx="9" cy="17" r="2.2" /></Svg>
 );
+export const IconGrip = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="9" cy="6" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="15" cy="6" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="9" cy="12" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="15" cy="12" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="9" cy="18" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="15" cy="18" r="1.3" fill="currentColor" stroke="none" />
+  </Svg>
+);
 
 /** Node-kind icon + accent color (spec §6.4). */
 export const NODE_META: Record<NodeKind, { color: string; colorSoft: string; icon: (p: IconProps) => ReactNode; blurb: string }> = {
