@@ -213,6 +213,6 @@ export const CERTIFICATIONS: CertificationMeta[] = [
       'Self-managing industrial megafacility',
       'Master systems integration challenge',
     ],
-    playable: false,
+    playable: true,
   },
 ];
