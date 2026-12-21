@@ -48,12 +48,15 @@ npm run build     # typecheck + production build
   hidden behavioral contracts. Tests prove every level is solvable and that
   alternate topologies pass. Editor panels collapse into toggleable drawers
   on narrow screens.
+- **Certification 03 — Industrial Automation** ✅ levels 21–30: multi-stage
+  sequences, quality gates with reject/rework loops, and safety interlocks,
+  each proven solvable by behavioral reference tests.
 - **Sandbox Laboratory** ✅ — freeform bench with manual event injection.
 - **Phase 5 — Presentation polish** partial: signal-palette styling per the
   art bible, wire flow animation during simulation, synthesized UI sounds
   (WebAudio, no assets), reduced-motion support. Menu/campaign/briefing
   screens included.
-- **Phases 6–7** (Certifications 02–10, concurrency, community) — planned;
+- **Phases 6–7** (Certifications 04–10, concurrency, community) — planned;
   campaign map shows all ten certifications with locked levels pending.
 
 ## Architecture
