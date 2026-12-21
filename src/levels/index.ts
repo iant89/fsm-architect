@@ -3,6 +3,7 @@ import { CERT02_LEVELS } from './certification-02';
 import { CERT03_LEVELS } from './certification-03';
 import { CERT04_LEVELS } from './certification-04';
 import { CERT05_LEVELS } from './certification-05';
+import { CERT06_LEVELS } from './certification-06';
 import type { LevelDef } from './types';
 
 export { CERT01_LEVELS, SANDBOX_CATALOGS } from './certification-01';
@@ -10,10 +11,11 @@ export { CERT02_LEVELS } from './certification-02';
 export { CERT03_LEVELS } from './certification-03';
 export { CERT04_LEVELS } from './certification-04';
 export { CERT05_LEVELS } from './certification-05';
+export { CERT06_LEVELS } from './certification-06';
 export { CERTIFICATIONS } from './types';
 export type { CertificationMeta, LevelDef } from './types';
 
-export const ALL_LEVELS: LevelDef[] = [...CERT01_LEVELS, ...CERT02_LEVELS, ...CERT03_LEVELS, ...CERT04_LEVELS, ...CERT05_LEVELS];
+export const ALL_LEVELS: LevelDef[] = [...CERT01_LEVELS, ...CERT02_LEVELS, ...CERT03_LEVELS, ...CERT04_LEVELS, ...CERT05_LEVELS, ...CERT06_LEVELS];
 
 export function getLevel(id: number): LevelDef | undefined {
   return ALL_LEVELS.find((l) => l.id === id);

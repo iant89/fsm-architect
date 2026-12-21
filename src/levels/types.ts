@@ -141,7 +141,7 @@ export const CERTIFICATIONS: CertificationMeta[] = [
       'Redundant sensor disagreement',
       'Self-recovering process controller',
     ],
-    playable: false,
+    playable: true,
   },
   {
     index: 7,

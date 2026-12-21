@@ -58,12 +58,17 @@ npm run build     # typecheck + production build
   with exact-value contracts — balances, combination progress, occupancy
   and stock counters, lockout streaks, dual fuel meters, and a running
   sensor average tracked as a signed balance.
+- **Certification 06 — Fault Tolerance** ✅ levels 51–60: watchdogs,
+  escalating reconnect backoff, redundant cooling, blockage recovery
+  attempts, thermal disconnects, elevator rescue, pump isolation,
+  inspection-failure suspension, sensor-disagreement fallback, and
+  severity-classifying self-recovery.
 - **Sandbox Laboratory** ✅ — freeform bench with manual event injection.
 - **Phase 5 — Presentation polish** partial: signal-palette styling per the
   art bible, wire flow animation during simulation, synthesized UI sounds
   (WebAudio, no assets), reduced-motion support. Menu/campaign/briefing
   screens included.
-- **Phases 6–7** (Certifications 06–10, concurrency, community) — planned;
+- **Phases 6–7** (Certifications 07–10, concurrency, community) — planned;
   campaign map shows all ten certifications with locked levels pending.
 
 ## Architecture
