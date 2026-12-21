@@ -84,13 +84,23 @@ npm run build     # typecheck + production build
   anti-flap dwell, three synchronized factory cells, severity-based
   emergency dispatch with preemption and escalation, and an epoch-checked
   partition-tolerant control network.
+- **Certification 10 — Master Engineer** ✅ levels 91–100: integrated
+  capstones composing earlier patterns under adversarial load — an
+  autonomous underground mine, a container port with berth scheduling, a
+  smart-city grid shedding streetlights before signals, a buffered mineral
+  pipeline, hospital power with UPS ride-through, a priority-shedding
+  regional grid, a multi-failure industrial complex with independent
+  recoveries, a single-bore tunnel network with evacuation, a three-load
+  resource arbitrator with aging escalation, and the full master systems
+  integration challenge (power phases, quality rework, brownout, global
+  e-stop). The campaign is complete: 100 levels, 10 certifications.
 - **Sandbox Laboratory** ✅ — freeform bench with manual event injection.
 - **Phase 5 — Presentation polish** partial: signal-palette styling per the
   art bible, wire flow animation during simulation, synthesized UI sounds
   (WebAudio, no assets), reduced-motion support. Menu/campaign/briefing
   screens included.
-- **Phases 6–7** (Certification 10, concurrency, community) — planned;
-  campaign map shows all ten certifications with locked levels pending.
+- **Phases 6–7** (concurrency, community) — planned; the campaign itself is
+  complete with all ten certifications playable (100 levels).
 
 ## Architecture
 
