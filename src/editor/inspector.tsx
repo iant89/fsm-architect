@@ -19,13 +19,13 @@ import {
   NODE_META,
 } from '../components/icons';
 
-export function Inspector() {
+export function Inspector({ className = '' }: { className?: string }) {
   const selectedNode = useEditorStore((s) => s.nodes.find((n) => n.selected));
   const selectedEdge = useEditorStore((s) => s.edges.find((e) => e.selected));
   const playbackActive = useEditorStore((s) => s.playback.active);
 
   return (
-    <aside className="inspector">
+    <aside className={`inspector ${className}`}>
       {playbackActive && <TracePanel />}
       {selectedNode ? (
         <NodeInspector node={selectedNode} />

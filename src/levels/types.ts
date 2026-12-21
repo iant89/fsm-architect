@@ -69,7 +69,7 @@ export const CERTIFICATIONS: CertificationMeta[] = [
       'Weight sorter',
       'Tunnel vehicle clearance',
     ],
-    playable: false,
+    playable: true,
   },
   {
     index: 3,

@@ -12,7 +12,7 @@ import { IconLock, IconRestart, IconSend, NODE_META } from '../components/icons'
 
 const KIND_ORDER: NodeKind[] = ['state', 'start', 'condition', 'action', 'end'];
 
-export function Palette() {
+export function Palette({ className = '', onPlaced }: { className?: string; onPlaced?: () => void }) {
   const level = useEditorStore((s) => s.level);
   const addNode = useEditorStore((s) => s.addNode);
   const notify = useEditorStore((s) => s.notify);
@@ -31,10 +31,11 @@ export function Palette() {
     const cascade = (nodeCount % 6) * 28;
     const pos = screenToFlowPosition({ x: cx + cascade - 60, y: cy + cascade - 40 });
     addNode(kind, pos);
+    onPlaced?.();
   };
 
   return (
-    <aside className="palette">
+    <aside className={`palette ${className}`}>
       <div className="palette-head">Node Palette</div>
       <div className="palette-list">
         {KIND_ORDER.map((kind) => {

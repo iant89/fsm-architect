@@ -7,27 +7,10 @@
  * correctly passes.
  */
 
-import type { EditorGraph } from '../fsm/model/types';
 import type { LevelDef } from './types';
+import { ev, starter } from './shared';
 
 const CORE_NODES: LevelDef['allowedNodes'] = ['start', 'state', 'action', 'end'];
-
-function starter(y = 200): EditorGraph {
-  return {
-    version: 1,
-    nodes: [
-      {
-        id: 'start',
-        type: 'start',
-        position: { x: 80, y },
-        data: { kind: 'start', name: 'Start' },
-      },
-    ],
-    edges: [],
-  };
-}
-
-const ev = (at: number, event: string) => ({ at, event });
 
 export const CERT01_LEVELS: LevelDef[] = [
   {
@@ -928,7 +911,3 @@ export const SANDBOX_CATALOGS = {
     { name: 'enabled', label: 'Enabled', type: 'boolean' as const, initial: false },
   ],
 };
-
-export function getLevel(id: number): LevelDef | undefined {
-  return CERT01_LEVELS.find((l) => l.id === id);
-}

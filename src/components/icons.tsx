@@ -154,6 +154,15 @@ export const IconQuestion = (p: IconProps) => (
 export const IconSend = (p: IconProps) => (
   <Svg {...p}><path d="m21 3-9.5 9.5M21 3l-6.8 18-2.7-8.5L3 9.8z" /></Svg>
 );
+export const IconPanelLeft = (p: IconProps) => (
+  <Svg {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9.5 4v16" /><rect x="5" y="6.5" width="2.5" height="11" rx="1" fill="currentColor" stroke="none" /></Svg>
+);
+export const IconPanelRight = (p: IconProps) => (
+  <Svg {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M14.5 4v16" /><rect x="16.5" y="6.5" width="2.5" height="11" rx="1" fill="currentColor" stroke="none" /></Svg>
+);
+export const IconSliders = (p: IconProps) => (
+  <Svg {...p}><path d="M4 7h8M18 7h2M4 17h2M12 17h8" /><circle cx="15" cy="7" r="2.2" /><circle cx="9" cy="17" r="2.2" /></Svg>
+);
 
 /** Node-kind icon + accent color (spec §6.4). */
 export const NODE_META: Record<NodeKind, { color: string; colorSoft: string; icon: (p: IconProps) => ReactNode; blurb: string }> = {
