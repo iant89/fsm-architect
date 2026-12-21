@@ -578,9 +578,7 @@ function ContextMenu({ x, y, kind, onClose }: { x: number; y: number; kind: 'can
   const toggleGroupSelected = useEditorStore((s) => s.toggleGroupSelected);
   const addBookmark = useEditorStore((s) => s.addBookmark);
   const viewport = useViewport();
-  const zoomIn = useReactFlow().zoomIn;
-  const zoomOut = useReactFlow().zoomOut;
-  const fitView = useReactFlow().fitView;
+  const { zoomIn, zoomOut, fitView: fitAll } = useReactFlow();
   const selectedCount = useEditorStore((s) => s.nodes.filter((n) => n.selected).length);
   const locked = useEditorStore((s) => {
     const sel = s.nodes.filter((n) => n.selected);
@@ -626,7 +624,7 @@ function ContextMenu({ x, y, kind, onClose }: { x: number; y: number; kind: 'can
       { label: 'Bookmark this view', hint: 'Ctrl+B', onSelect: run(() => addBookmark(`View ${Date.now().toString(36).slice(-3)}`, viewport)) },
       { label: 'Zoom in', onSelect: run(() => { void zoomIn(); }) },
       { label: 'Zoom out', onSelect: run(() => { void zoomOut(); }) },
-      { label: 'Fit view', onSelect: run(() => { void fitView({ padding: 0.15 }); }) },
+      { label: 'Fit view', onSelect: run(() => { void fitAll({ padding: 0.15 }); }) },
     );
   }
 

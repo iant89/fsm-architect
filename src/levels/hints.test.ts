@@ -15,6 +15,8 @@ const PRESCRIPTIVE = [
   /\badd (a|the) (node|state|condition|action)\b/i,
   /\bput (a|the) (node|state|condition|action)\b/i,
   /\broute the (true|false) branch\b/i,
+  /→/,
+  /->/,
 ];
 
 describe('level hints (§12.4)', () => {

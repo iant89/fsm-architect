@@ -199,6 +199,11 @@ function computeAchievements(progress: Progress): string[] {
   return unlocked;
 }
 
+/** Wipe all campaign progress (used by the cheat menu). */
+export function resetProgress(): void {
+  writeJSON('fsm-architect:progress:v1', { levels: {}, history: [], achievements: [] });
+}
+
 export function isLevelUnlocked(progress: Progress, levelId: number): boolean {
   if (levelId <= 1) return true;
   return progress.levels[levelId - 1]?.passed ?? false;

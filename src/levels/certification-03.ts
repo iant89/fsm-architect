@@ -72,7 +72,7 @@ export const CERT03_LEVELS: LevelDef[] = [
     hints: [
       'This is a relay race: each stage hands over on its own acknowledgement event.',
       'Make each resting state switch exactly one actuator on and the previous one off.',
-      'Idle → Positioning → Filling → Verifying, then levelPassed → Releasing / levelFailed → Rejecting; bottleReleased returns to Idle either way.',
+      'Bottles are positioned, filled, then verified; a pass releases them and a fail rejects them, and either outcome returns to idle once the bottle is gone.',
     ],
     scenarios: [
       {
@@ -181,7 +181,7 @@ export const CERT03_LEVELS: LevelDef[] = [
     hints: [
       'The verification step is a fork: OK moves, failed aborts.',
       'Home resting state must clear all three outputs after a placement completes.',
-      'Detect → Gripping → Verifying; gripOk → Moving → (placed) → Placed state; gripFailed → back to a clear state with the gripper open.',
+      'After detection the part is gripped and checked; a good grip moves it to its destination and reports placed, while a failed grip backs out with the gripper open.',
     ],
     scenarios: [
       {
@@ -385,7 +385,7 @@ export const CERT03_LEVELS: LevelDef[] = [
     hints: [
       'Three processing stages in a row, then a fork at inspection.',
       'Both eject branches converge on the same reset event.',
-      'Inspection fork: passed → good eject state, failed → reject eject state; ejected returns to Idle with everything cleared.',
+      'Inspection separates good items from rejects; once ejected, the machine returns to idle with all outputs cleared.',
     ],
     scenarios: [
       {
@@ -491,9 +491,9 @@ export const CERT03_LEVELS: LevelDef[] = [
     passScore: 700,
     parNodes: 6,
     hints: [
-      'Idle → Conveying → decide → divert. Both divert states loop back through Conveying for the next item.',
+      'Each item is conveyed and then sent down one of two divert paths; every item returns to the same starting point for the next one.',
       'The decision reads the defective flag in the inspection payload.',
-      'defective == true → defective chute; false → approved chute. Each divert state clears the other chute and the conveyor.',
+      'Defective items go to the defective chute and good ones to the approved chute; whichever chute is used, the other chute and the conveyor are off.',
     ],
     scenarios: [
       {
@@ -596,7 +596,7 @@ export const CERT03_LEVELS: LevelDef[] = [
     hints: [
       'Gate the whole sequence on the supply check first.',
       'The quality fork either releases or loops back for another pass.',
-      'supplyOk → Filtering → Treating → Verifying; passed → Releasing; failed → Recirculating → back to Filtering on the recirculated event.',
+      'When supply is OK the water is filtered, treated and verified; a pass releases it and a fail recirculates it back through filtering.',
     ],
     scenarios: [
       {
@@ -703,7 +703,7 @@ export const CERT03_LEVELS: LevelDef[] = [
     hints: [
       'Convey first, then branch on destination with chained Conditions.',
       'Two checks cover three docks: A, else B, else C.',
-      'destination == ’dockA’ → DiverterA; else == ’dockB’ → DiverterB; else DiverterC. packageRouted → Verifying (confirmed), deliveryVerified → Idle.',
+      'Packages are diverted by destination: dockA, dockB, or C for anything else; after routing, the delivery is confirmed and the machine idles.',
     ],
     scenarios: [
       {
@@ -831,7 +831,7 @@ export const CERT03_LEVELS: LevelDef[] = [
     hints: [
       'A chain with one loop-back: the inspection fork.',
       'Rework is a detour that rejoins the chain at its start.',
-      'Failed → Reworking → (reworkComplete) → Stage 1 again; passed → Unloading → (unloaded) → Idle.',
+      'Failed parts are reworked and then re-enter stage 1; passed parts are unloaded and the machine returns to idle.',
     ],
     scenarios: [
       {
@@ -937,7 +937,7 @@ export const CERT03_LEVELS: LevelDef[] = [
     hints: [
       'Two interlocks in series: safety first, clamping second. Both must pass before pressing.',
       'The safety report is a payload flag — branch on it before any actuator moves.',
-      'cycleStart → SafetyCheck; safe → Clamping (clamp on) → (clamped) → Pressing; pressComplete → Releasing → (pressureReleased) → Done (all off, done on).',
+      'A cycle starts with a safety check, then clamps, presses, and releases; when pressure is released the machine is done with the done output on and all other outputs off.',
     ],
     scenarios: [
       {
@@ -1052,7 +1052,7 @@ export const CERT03_LEVELS: LevelDef[] = [
     hints: [
       'Two gates: hopper loaded now, output flowing later. Each needs its own Condition.',
       'Blockage is a resting alarm state — crushing resumes only on the cleared signal.',
-      'loaded → ConveyorStart → (conveyorReady) → Crushing; flowing=false → Blocked (alarm on, crusher off); blockageCleared → Crushing again.',
+      'A loaded line starts its conveyor and then crushes; lost flow blocks the line with the alarm on and the crusher off, and clearing the blockage resumes crushing.',
     ],
     scenarios: [
       {

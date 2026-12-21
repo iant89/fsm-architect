@@ -117,8 +117,17 @@ npm run build     # typecheck + production build
   layered volume control (WebAudio, no assets), reduced-motion support,
   high-contrast theme and text scaling. Menu/campaign/briefing screens
   included; per-level difficulty bands and constraint lists shown.
-- **Phases 6–7** (concurrency, community) — planned; the campaign itself is
-  complete with all ten certifications playable (100 levels).
+- **Multi-instance scheduler (§9.7)** ✅ — `src/fsm/runtime/concurrent.ts`
+  runs several compiled machines on one virtual clock with a fixed
+  deterministic priority order, broadcast events, and a shared resource table
+  whose conflicts are recorded per instance. Covered by
+  `src/fsm/concurrent.test.ts`.
+- **Phases 6–7** (submachines, community) — partial; the campaign itself is
+  complete with all ten certifications playable (100 levels). Submachine
+  nodes (§8.9), the PixiJS particle layer (§15.4) and Playwright e2e/visual
+  regression tests (§15.7) are not implemented; signal effects use DOM/CSS
+  and the unit suite (Vitest, 26 files) covers the runtime, compiler,
+  verifier, persistence and level contracts.
 
 ## Architecture
 

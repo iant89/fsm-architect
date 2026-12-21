@@ -87,7 +87,7 @@ export const CERT05_LEVELS: LevelDef[] = [
     hints: [
       'Route the coin payload first (amount == 2?), bump the balance by that amount, then branch on balance ≥ 3.',
       'States, not entry actions alone, carry the lamps: a “below price” state and a “ready” state, revisited after every coin. Land the update before branching: a condition on the same transition sees the pre-update value, so return to a resting state (an internal emitted event works) and check from there.',
-      'Idle/Ready/Credited loop through coin → bump → balance check; selectItem in Ready → Vending (balance −3) → vendComplete → change check → Returning/Idle.',
+      'Coins raise the balance before a selection is judged; choosing an item in a ready state deducts its price and dispenses, and when vending finishes the balance decides whether change is returned.',
     ],
     scenarios: [
       {
@@ -199,7 +199,7 @@ export const CERT05_LEVELS: LevelDef[] = [
     hints: [
       'Each stage is a compound check: progress == n AND digit == the n-th digit of the combination.',
       'Chain the checks: match stage 0, else stage 1, else stage 2, else reset — wrong digits fall through to the reset.',
-      'Locked —digit→ [p0∧3 → p:=1] / [p1∧1 → p:=2] / [p2∧4 → Unlocked] / [else p:=0], all returning to Locked.',
+      'Consecutive digits must match 3, then 1, then 4, advancing a progress counter; any other digit resets progress to zero unless it completes the code, which unlocks.',
     ],
     scenarios: [
       {
@@ -303,7 +303,7 @@ export const CERT05_LEVELS: LevelDef[] = [
     hints: [
       'After every increment or decrement, re-check occupied ≥ 3 to choose the lamp state.',
       'The count itself clamps at 0 — a departure from an empty garage is harmless. Land the update before branching: a condition on the same transition sees the pre-update value, so return to a resting state (an internal emitted event works) and check from there.',
-      'Counting —arrive→ +1 → [≥3 ? Full : Counting]; Full ignores arrivals; either state —depart→ −1 → same check.',
+      'Arrivals increment occupancy and departures decrement it, and both are re-checked against a threshold of three to choose the full or counting state; a full lot ignores further arrivals.',
     ],
     scenarios: [
       {
@@ -395,7 +395,7 @@ export const CERT05_LEVELS: LevelDef[] = [
     hints: [
       'Increment on every pulse while filling, then branch on dispensed ≥ 5 back into a filling or done state.',
       'In the done state, pulses must be acknowledged (self-loop) without touching the count. Land the update before branching: a condition on the same transition sees the pre-update value, so return to a resting state (an internal emitted event works) and check from there.',
-      'Idle —start→ Filling —pulse→ +1 → [≥5 ? Done : Filling]; stop → Idle (count zeroed); reset from Done → Idle.',
+      'Each pulse adds one unit while filling; the fifth unit marks the job done. Stopping returns to idle with the count cleared, and reset from done also clears it.',
     ],
     scenarios: [
       {
@@ -498,7 +498,7 @@ export const CERT05_LEVELS: LevelDef[] = [
     hints: [
       'Route through a stock check (stock > 0) whenever the machine settles: at boot, after each take, after restock.',
       'Subtract on the way into Dispensing; the take sensor is just the way back to the check. Land the update before branching: a condition on the same transition sees the pre-update value, so return to a resting state (an internal emitted event works) and check from there.',
-      'Check → Ready(stock>0)/Empty; Ready —request→ Dispensing(stock−1) —taken→ Check; restock +2 → Check from either lamp state.',
+      'The machine checks stock before accepting a request; a request dispenses one item and a restock adds two, with either event returning to the stock check.',
     ],
     scenarios: [
       {
@@ -603,7 +603,7 @@ export const CERT05_LEVELS: LevelDef[] = [
     hints: [
       'Count failures on the false branch, then branch on failures ≥ 3: locked, or back to the prompt.',
       'Never reset the counter in the prompt state entry — the prompt is re-entered after every counted failure. Land the update before branching: a condition on the same transition sees the pre-update value, so return to a resting state (an internal emitted event works) and check from there.',
-      'Login —attempt→ valid? → reset + Welcome; invalid → failures+1 → ≥3 ? Locked : Login; Locked —unlock→ reset → Login.',
+      'A valid attempt resets the failure counter and welcomes the user; an invalid one raises it, and three failures lock the machine until an unlock resets it.',
     ],
     scenarios: [
       {
@@ -711,7 +711,7 @@ export const CERT05_LEVELS: LevelDef[] = [
     hints: [
       'Increment then branch on produced ≥ 4 — the same rhythm as a batch filler, different machine.',
       'Extra completions in the reached state still need a listener: a self-loop that changes nothing. Land the update before branching: a condition on the same transition sees the pre-update value, so return to a resting state (an internal emitted event works) and check from there.',
-      'Idle —start→ Producing —unit→ +1 → [≥4 ? Reached : Producing]; stop → Idle (count kept); reset in Reached → zero + Idle.',
+      'Each unit produced advances a counter; reaching four marks the target reached. Stopping keeps the count, while reset from the reached state zeroes it and returns to idle.',
     ],
     scenarios: [
       {
@@ -815,7 +815,7 @@ export const CERT05_LEVELS: LevelDef[] = [
     hints: [
       'Check the purse before each pulse (paid > 0), then move both meters: volume +1, paid −1.',
       'After moving the meters, check the tank: volume ≥ 12 means the full stop, paid-out is the earlier check. Land the update before branching: a condition on the same transition sees the pre-update value, so return to a resting state (an internal emitted event works) and check from there.',
-      'Holding —start→ Fueling —pulse→ [paid>0? volume+1/paid−1 → ≥12 ? Full-stop : Fueling] / [else Paid-stop]; nozzleReturned → Idle resets both meters.',
+      'While paid credit remains, each pulse adds a litre and spends one unit of credit, stopping automatically at 12 litres; with no credit it stops immediately. Returning the nozzle resets both meters.',
     ],
     scenarios: [
       {
@@ -934,9 +934,9 @@ export const CERT05_LEVELS: LevelDef[] = [
     passScore: 700,
     parNodes: 12,
     hints: [
-      'Route each reading by value: 2 → balance −1, 4 → balance +1, 3 → no change; every reading also bumps the count.',
+      'Readings adjust a running balance: 2 lowers it, 4 raises it, and 3 leaves it unchanged; every reading also increments a reading count.',
       'Average > 3 is balance > 0 once count ≥ 3 — one compound condition after the count bump. Land the update before branching: a condition on the same transition sees the pre-update value, so return to a resting state (an internal emitted event works) and check from there.',
-      'Collecting —reading→ adjust balance → count+1 → [count≥3 ∧ balance>0 ? Triggered : Collecting]; reset zeroes both variables.',
+      'Each reading updates the balance and bumps the count; once three readings have been taken and the balance is positive, the system triggers. Reset zeroes both values.',
     ],
     scenarios: [
       {
@@ -1048,7 +1048,7 @@ export const CERT05_LEVELS: LevelDef[] = [
     hints: [
       'Two resting moods: stocked (stock > 0) and shortage (stock == 0), revisited by a stock check after every change.',
       'Orders in the shortage mood bump the shortages counter instead of touching stock. Land the update before branching: a condition on the same transition sees the pre-update value, so return to a resting state (an internal emitted event works) and check from there.',
-      'Stocked —order→ −1 → check; Shortage —order→ shortages+1; delivery +3 → check; reconcile → shortages:=0 → check.',
+      'Orders lower stock or, when short, record a shortage; deliveries add three units, and reconciling zeroes the shortage count before stock is checked again.',
     ],
     scenarios: [
       {

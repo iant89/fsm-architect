@@ -93,6 +93,8 @@ export interface MachineSession {
   dispatch(event: string, payload?: Record<string, Scalar>, at?: number): TraceEntry[];
   /** Process queued entries with t <= upTo (Infinity drains the queue). */
   advanceTo(upTo: number): TraceEntry[];
+  /** Virtual time of the next queued internal event, or null when the queue is empty. */
+  nextTime(): number | null;
 }
 
 interface QueueEntry {
@@ -107,9 +109,25 @@ interface QueueEntry {
 const WILDCARD = '*';
 export const TIMER_EXPIRED_EVENT = 'timerExpired';
 
+/** Shared resource table for cooperating instances (spec §9.7). */
+export interface SharedResources {
+  owner: string;
+  /** resource name -> owning instance name, or null when free. */
+  held: Record<string, string | null>;
+  /** Resource conflicts observed across all sharing instances. */
+  conflicts: { t: number; instance: string; resource: string; reason: string }[];
+}
+
+export interface SessionOptions {
+  maxSteps?: number;
+  maxTime?: number;
+  /** When provided, reserve/release act on this shared table instead of local state. */
+  shared?: SharedResources;
+}
+
 export function createSession(
   machine: CompiledMachine,
-  opts: { maxSteps?: number; maxTime?: number } = {},
+  opts: SessionOptions = {},
 ): MachineSession {
   const maxSteps = opts.maxSteps ?? 5000;
   const maxTime = opts.maxTime ?? 100_000;
@@ -132,6 +150,7 @@ export function createSession(
   const queue: QueueEntry[] = [];
   const timers = new Map<string, { expiry: number; gen: number }>();
   const resources: Record<string, boolean> = {};
+  const shared = opts.shared;
   const results: string[] = [];
   const stats: RunStats = {
     steps: 0,
@@ -152,12 +171,18 @@ export function createSession(
   }
 
   function snapshot(): Snapshot {
+    const resView: Record<string, boolean> = { ...resources };
+    if (shared) {
+      for (const [name, holder] of Object.entries(shared.held)) {
+        resView[name] = holder === shared.owner;
+      }
+    }
     return {
       stateId: currentStateId,
       vars: { ...vars },
       outputs: { ...outputs },
       outcome,
-      resources: { ...resources },
+      resources: resView,
       results: [...results],
       timers: [...timers.entries()].map(([name, t]) => ({ name, expiry: t.expiry })).sort((a, b) => a.expiry - b.expiry),
     };
@@ -225,6 +250,26 @@ export function createSession(
         timers.delete(a.timer);
         break;
       case 'reserveResource':
+        if (shared) {
+          const holder = shared.held[a.resource] ?? null;
+          let reason: string | null = null;
+          if (holder === shared.owner) reason = 'already-held';
+          else if (holder) reason = `held-by:${holder}`;
+          if (reason) {
+            stats.resourceConflicts.push({ t: now, resource: a.resource, reason });
+            shared.conflicts.push({ t: now, instance: shared.owner, resource: a.resource, reason });
+            push(
+              'note',
+              holder && holder !== shared.owner
+                ? `Resource "${a.resource}" is reserved by ${holder} — reserve request ignored.`
+                : `Resource "${a.resource}" is already reserved — reserve request ignored.`,
+              { nodeId: ca.nodeId, stateId: currentStateId, resourceConflict: true },
+            );
+          } else {
+            shared.held[a.resource] = shared.owner;
+          }
+          break;
+        }
         if (resources[a.resource]) {
           stats.resourceConflicts.push({ t: now, resource: a.resource, reason: 'already-held' });
           push('note', `Resource "${a.resource}" is already reserved — reserve request ignored.`, {
@@ -237,6 +282,22 @@ export function createSession(
         }
         break;
       case 'releaseResource':
+        if (shared) {
+          const holder = shared.held[a.resource] ?? null;
+          if (holder !== shared.owner) {
+            const reason = holder ? `owned-by:${holder}` : 'not-held';
+            stats.resourceConflicts.push({ t: now, resource: a.resource, reason });
+            shared.conflicts.push({ t: now, instance: shared.owner, resource: a.resource, reason });
+            push('note', `Resource "${a.resource}" is not held by this machine — release request ignored.`, {
+              nodeId: ca.nodeId,
+              stateId: currentStateId,
+              resourceConflict: true,
+            });
+          } else {
+            shared.held[a.resource] = null;
+          }
+          break;
+        }
         if (!resources[a.resource]) {
           stats.resourceConflicts.push({ t: now, resource: a.resource, reason: 'not-held' });
           push('note', `Resource "${a.resource}" is not reserved — release request ignored.`, {
@@ -419,6 +480,10 @@ export function createSession(
       }
       stats.activeTimers = [...timers.keys()];
       return trace.slice(before);
+    },
+    nextTime() {
+      if (halted || done || queue.length === 0) return null;
+      return queue[0].t;
     },
   };
   return session;

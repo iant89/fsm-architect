@@ -129,7 +129,7 @@ export const CERT01_LEVELS: LevelDef[] = [
     hints: [
       'The door is a latch: it remembers the last command it received.',
       'Two resting positions, one for each command.',
-      'Open command → door ends open. Close command → ends closed, from either position.',
+      'From either position, an open command leaves the door showing open and a close command leaves it showing closed.',
     ],
     scenarios: [
       {
@@ -214,7 +214,7 @@ export const CERT01_LEVELS: LevelDef[] = [
     hints: [
       'Unlike the light switch, this one *holds* its state.',
       'Releasing anything shouldn’t matter — only activation and reset do.',
-      'Activated → unlocked and stays. Reset → locked. Nothing else changes the output.',
+      'Activation unlocks the door and holds it unlocked no matter what else arrives; only a reset returns it to locked.',
     ],
     scenarios: [
       {
@@ -383,7 +383,7 @@ export const CERT01_LEVELS: LevelDef[] = [
     hints: [
       'Where the car *is* is the state. Arrival is what changes the outputs.',
       'On arrival at a floor: that floor’s “at” lamp on, the other off, doors open.',
-      'Floor 1 state + requestFloor2 → Floor 2 state (with arrival outputs). Mirror it for the way back.',
+      'A request for the other floor travels there and arrives with the door-open output on; requesting the current floor changes nothing.',
     ],
     scenarios: [
       {
@@ -474,7 +474,7 @@ export const CERT01_LEVELS: LevelDef[] = [
     hints: [
       'Ticks are how the machine counts — each tick should move washing to a later stage.',
       'Chain three wash stages: after the third tick you are finished, not washing.',
-      'Idle → (start) → Wash1 → (tick) → Wash2 → (tick) → Wash3 → (tick) → Done. Done and reset both clear the outputs.',
+      'The cycle counts three wash ticks after start; completion is announced on the third tick, and both the done signal and reset clear the outputs.',
     ],
     scenarios: [
       {
@@ -565,7 +565,7 @@ export const CERT01_LEVELS: LevelDef[] = [
     hints: [
       'Two phases of the road: cars go, or people go. Never both.',
       'The request swaps which output is on; completion swaps back.',
-      'Request → trafficFlow OFF + crossingEnabled ON. Complete → the reverse.',
+      'A crossing request turns vehicle flow off and enables the crossing; completion restores traffic and leaves the crossing off.',
     ],
     scenarios: [
       {
@@ -663,7 +663,7 @@ export const CERT01_LEVELS: LevelDef[] = [
     parNodes: 4,
     hints: [
       'Two events drive this machine: payment in, dispense finished.',
-      'Idle → payment → Dispensing. Dispensing → finished → back to idle with item signal on.',
+      'After payment the machine dispenses; when dispensing finishes, the item signal lights and the mechanism returns to rest.',
       'Item dispensed should only rise when the mechanism completes, never on payment alone.',
     ],
     scenarios: [
@@ -752,7 +752,7 @@ export const CERT01_LEVELS: LevelDef[] = [
     hints: [
       'This is a sequence: each event earns the right to the next stage.',
       'Arrival alone must not open the gate — validation is what opens it, and only from the arrived stage.',
-      'Idle → arrived → validated (gate rises) → passed → Idle (gate falls).',
+      'An arriving vehicle is validated to raise the gate; once it has passed, the gate falls and the machine is ready again.',
     ],
     scenarios: [
       {
@@ -840,7 +840,7 @@ export const CERT01_LEVELS: LevelDef[] = [
     hints: [
       'Like the door latch: the belt remembers the last command.',
       'Running and Stopped are the two resting positions.',
-      'Start → running on. Stop → running off. Both must work from both positions.',
+      'Start turns the conveyor on and stop turns it off, and each command must work whether the belt is currently running or stopped.',
     ],
     scenarios: [
       {

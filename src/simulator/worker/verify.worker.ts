@@ -8,7 +8,7 @@
 import { compileGraph } from '../../fsm/compiler/compile';
 import { verifyMachine, type ScenarioDef, type VerifyResult } from '../verifier/verifier';
 import type { RunResult, RunStats } from '../../fsm/runtime/runtime';
-import type { Catalogs, EditorGraph, Scalar } from '../../fsm/model/types';
+import type { Catalogs, EditorGraph } from '../../fsm/model/types';
 
 export interface VerifyRequest {
   type: 'verify';
@@ -74,9 +74,4 @@ if (typeof scope.postMessage === 'function') {
       issues,
     });
   };
-}
-
-/** Coerce an unknown value coming from the runtime. */
-export function _typeCheck(v: Scalar): Scalar {
-  return v;
 }

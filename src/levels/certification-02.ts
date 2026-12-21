@@ -135,7 +135,7 @@ export const CERT02_LEVELS: LevelDef[] = [
     hints: [
       'Each reading is a fresh decision — route every report through the comparison.',
       'The decision depends on the payload value; successful and failed attempts must both leave the door in a defined resting condition.',
-      'Test temp > 25: True → fan ON state, False → fan OFF state. Both states must loop back through the same Condition on the next reading.',
+      'Each temperature reading sets the fan on above 25 and off otherwise; every later reading must be judged the same way again.',
     ],
     scenarios: [
       {
@@ -237,7 +237,7 @@ export const CERT02_LEVELS: LevelDef[] = [
     hints: [
       'The decision is the item type in the event payload.',
       'One route per branch, and each resting state must clear the other route.',
-      'itemType == ’standard’ → accepted. Anything else → rejected.',
+      'Items of type standard are accepted; any other type is rejected.',
     ],
     scenarios: [
       {
@@ -342,7 +342,7 @@ export const CERT02_LEVELS: LevelDef[] = [
     hints: [
       'This time the decision reads a variable, not the event payload.',
       'Arm/disarm buttons should write the "armed" variable via Action nodes; the door event checks it via a Condition.',
-      'doorOpened → Condition(armed): True → alarm state; False → stay quiet. Disarm clears armed and the alarm output.',
+      'When the door opens while the system is armed, the alarm activates; while disarmed, opening changes nothing. Disarming clears both the armed flag and the alarm.',
     ],
     scenarios: [
       {
@@ -432,7 +432,7 @@ export const CERT02_LEVELS: LevelDef[] = [
     hints: [
       'Same shape as any threshold watcher: one Condition, two resting states.',
       'Every reading loops back through the comparison.',
-      'Test lux < 80: True → lights ON state, False → lights OFF state.',
+      'Each light reading turns the lights on below 80 lux and off at 80 or above.',
     ],
     scenarios: [
       {
@@ -536,7 +536,7 @@ export const CERT02_LEVELS: LevelDef[] = [
     parNodes: 6,
     hints: [
       'Validate before you move: payment should hit a Condition first.',
-      'Amount ≥ 5 → dispensing; below → rejected signal, mechanism untouched.',
+      'Payments of at least 5 start dispensing; smaller amounts signal rejection and leave the mechanism untouched.',
       'After a rejection, the next payment must be judged afresh — loop both resting states back to the Condition.',
     ],
     scenarios: [
@@ -631,7 +631,7 @@ export const CERT02_LEVELS: LevelDef[] = [
     hints: [
       'This decision needs two facts at once — one Condition can AND two clauses, or you can chain two Conditions.',
       'Both branches must be re-checked on every sensor update.',
-      'Watering requires soilMoisture < 30 AND raining == false; anything else → not watering.',
+      'Watering happens only when soil moisture is below 30 and it is not raining; all other conditions leave the sprinkler off.',
     ],
     scenarios: [
       {
@@ -739,7 +739,7 @@ export const CERT02_LEVELS: LevelDef[] = [
     hints: [
       'This is a permission table — work through it with chained Conditions.',
       'Test the strongest credential first, then relax the rules step by step.',
-      'role == ’admin’ → grant. Else role == ’staff’ → check area != ’vault’. Else guest: grant only in the lobby.',
+      'Admins are always granted; staff are granted except in the vault; guests are granted only in the lobby.',
     ],
     scenarios: [
       {
@@ -845,7 +845,7 @@ export const CERT02_LEVELS: LevelDef[] = [
     hints: [
       'Three bands usually means two comparisons in a chain.',
       'Test the extremes first, then let the middle band be what remains.',
-      'weight < 10 → small; else weight >= 50 → large; else medium. Each chute state must clear the other two outputs.',
+      'Packages under 10 go to small, 50 or more to large, and everything between to medium; only one chute indicator may be lit at a time.',
     ],
     scenarios: [
       {
@@ -989,7 +989,7 @@ export const CERT02_LEVELS: LevelDef[] = [
     hints: [
       'Three facts must all hold — think AND, not OR.',
       'One Condition with three clauses, or chain checks and deny on the first failure.',
-      'height <= 4.0 AND width <= 2.5 AND tunnelAvailable == true → granted; every other combination denied.',
+      'Access is granted only when height is at most 4, width at most 2.5, and the tunnel is available; any other combination is denied.',
     ],
     scenarios: [
       {
