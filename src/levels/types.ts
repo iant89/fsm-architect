@@ -105,7 +105,7 @@ export const CERTIFICATIONS: CertificationMeta[] = [
       'Battery charging station',
       'Industrial shutdown sequence',
     ],
-    playable: false,
+    playable: true,
   },
   {
     index: 5,
