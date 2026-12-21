@@ -1,1 +1,82 @@
-# fsm-architect
+# FSM Architect
+
+**Design. Simulate. Solve.**
+
+A premium logic-puzzle game in which every level is a practical engineering
+job. You build a Finite State Machine on a visual canvas — states, events,
+guards, actions — and submit it to a deterministic simulator that judges
+**behavior, not graph similarity**. Any topology that behaves correctly earns
+full marks; the game never shows a reference solution.
+
+See [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md) for the full game design
+and technical specification (the `.docx`/`.pdf` in `docs/` contain the
+complete document including the 100-level campaign appendix and UI mockups).
+
+## Quick start
+
+```bash
+npm install
+npm run dev       # dev server on http://localhost:5173
+npm test          # Vitest unit suite (runtime / compiler / verifier / levels)
+npm run build     # typecheck + production build
+```
+
+## What's implemented (spec §19 roadmap)
+
+- **Phase 1 — Runtime foundation** ✅
+  Pure TypeScript EFSM model (`src/fsm/model`), graph compiler
+  (`src/fsm/compiler`) that folds flow paths through Action/Condition nodes
+  into guarded transitions, and a deterministic runtime (`src/fsm/runtime`)
+  with a virtual clock, event queue, timers, bounded variables, whitelisted
+  declarative actions (never `eval`), and reproducible traces.
+- **Phase 2 — Editor vertical slice** ✅
+  `@xyflow/react` canvas with custom dark-graphite nodes, typed ports,
+  orthogonal wires with True/False branches, palette (click or drag to place),
+  inspector with action/guard editors, undo/redo, duplicate, delete,
+  Space/middle-drag pan, minimap, autosave (localStorage + Zod validation).
+- **Phase 3 — Simulator** ✅
+  Scenario runner with trace playback (play/pause/step/scrub/speed), live
+  variable/output inspection, clickable trace timeline, behavioral contract
+  verifier (`src/simulator/verifier`) with diagnostics that explain
+  observed-vs-expected without prescribing wiring, and 1,000-point scoring
+  (correctness 400 · edge 150 · recovery 150 · safety 150 · efficiency 100 ·
+  structure 50). Safety violations cap the score below 500.
+- **Phase 4 — First ten levels** ✅
+  Certification 01 *Basic Operations* fully authored (briefs, catalogs,
+  acceptance criteria, hints, hidden behavioral contracts). Tests prove every
+  level is solvable and that alternate topologies pass.
+- **Sandbox Laboratory** ✅ — freeform bench with manual event injection.
+- **Phase 5 — Presentation polish** partial: signal-palette styling per the
+  art bible, wire flow animation during simulation, synthesized UI sounds
+  (WebAudio, no assets), reduced-motion support. Menu/campaign/briefing
+  screens included.
+- **Phases 6–7** (Certifications 02–10, concurrency, community) — planned;
+  campaign map shows all ten certifications with locked levels pending.
+
+## Architecture
+
+```
+src/
+├── app/          screens (menu, campaign, briefing), settings store
+├── components/   icon set + logo
+├── editor/       canvas, nodes, wires, store, palette, inspector, playback, results
+├── fsm/
+│   ├── model/    types, guard evaluation, action summaries
+│   ├── compiler/ flow graph → EFSM transitions + diagnostics
+│   └── runtime/  deterministic session executor + traces
+├── simulator/
+│   └── verifier/ behavioral contracts, scoring, coverage
+├── levels/       certification metadata + Certification 01 definitions
+├── persistence/  versioned storage (progress, graphs, settings)
+└── effects/      synthesized UI sounds
+```
+
+Four data products stay separate (spec §16): the editor graph, the compiled
+machine, the hidden level contract, and recorded traces.
+
+## Testing
+
+`npm test` runs 32 Vitest tests covering runtime determinism, timers,
+bo budgets, compiler validation (ambiguity, zero-time loops, reachability),
+and end-to-end level solvability for Certification 01 — including negative
+tests proving faulty machines fail with diagnostic-only feedback.
