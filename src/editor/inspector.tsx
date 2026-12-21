@@ -8,7 +8,10 @@ import { useEditorStore, type FEdge, type FNode } from './store';
 import { ActionEditor, GuardEditor } from './fields';
 import { TracePanel } from './playback';
 import { newDefaultAction } from './store';
+import { useWireRoutes } from './wireRouting';
+import { CHALLENGES } from '../simulator/verifier/challenges';
 import type { FSMAction } from '../fsm/model/types';
+import type { SandboxCatalogs } from '../persistence/storage';
 import {
   IconAlert,
   IconCheck,
@@ -214,6 +217,9 @@ function EdgeInspector({ edge }: { edge: FEdge }) {
   const targetNode = useEditorStore((s) => s.nodes.find((n) => n.id === edge.target));
   const updateEdgeData = useEditorStore((s) => s.updateEdgeData);
   const removeSelection = useEditorStore((s) => s.removeSelection);
+  const setEdgeWaypoints = useEditorStore((s) => s.setEdgeWaypoints);
+  const route = useWireRoutes((s) => s.routes[edge.id]);
+  const waypoints = edge.data?.waypoints ?? [];
 
   const fromResting = sourceNode?.type === 'state';
 
@@ -267,12 +273,203 @@ function EdgeInspector({ edge }: { edge: FEdge }) {
         </p>
       )}
 
+      <SectionTitle>Routing</SectionTitle>
+      <p className="inspector-note">
+        Wires are routed automatically around nodes. Drag a waypoint handle on the
+        selected wire (or add one here) to pin the route through a corridor.
+      </p>
+      <div className="waypoint-list">
+        {waypoints.length === 0 ? (
+          <span className="inspector-note">Automatic route</span>
+        ) : (
+          waypoints.map((w, i) => (
+            <span key={i} className="waypoint-chip mono">
+              ({Math.round(w.x)}, {Math.round(w.y)})
+              <button
+                type="button"
+                className="waypoint-remove"
+                aria-label={`Remove waypoint ${i + 1}`}
+                onClick={() => setEdgeWaypoints(edge.id, waypoints.filter((_, j) => j !== i))}
+              >
+                ×
+              </button>
+            </span>
+          ))
+        )}
+      </div>
       <div className="inspector-actions">
+        <button
+          type="button"
+          className="btn btn-ghost btn-small"
+          onClick={() => {
+            const px = route?.labelX ?? 0;
+            const py = (route?.labelY ?? 0) + 40;
+            setEdgeWaypoints(edge.id, [...waypoints, { x: Math.round(px / 16) * 16, y: Math.round(py / 16) * 16 }]);
+          }}
+        >
+          Add waypoint
+        </button>
+        {waypoints.length > 0 && (
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => setEdgeWaypoints(edge.id, [])}>
+            Clear waypoints
+          </button>
+        )}
         <button type="button" className="btn btn-danger-ghost btn-small" onClick={removeSelection}>
           <IconTrash size={14} /> Delete wire
         </button>
       </div>
     </div>
+  );
+}
+
+function SandboxSignals() {
+  const catalogs = useEditorStore((s) => s.catalogs);
+  const setCatalogs = useEditorStore((s) => s.setSandboxCatalogs);
+  const resetCatalogs = useEditorStore((s) => s.resetSandboxCatalogs);
+
+  const updateVariable = (name: string, patch: { initial?: number | boolean; min?: number; max?: number; label?: string }) => {
+    setCatalogs({
+      ...(catalogs as unknown as SandboxCatalogs),
+      variables: catalogs.variables.map((v) => (v.name === name ? { ...v, ...patch } : v)),
+    });
+  };
+
+  return (
+    <details className="sandbox-signals">
+      <summary>Customize sandbox signals</summary>
+      <p className="inspector-note">
+        Events, outputs and variables available in the sandbox. Changes persist across sessions.
+      </p>
+      <div className="signal-group">
+        <div className="signal-title">Variables</div>
+        {catalogs.variables.map((v) => (
+          <div key={v.name} className="signal-row">
+            <span className="signal-name">{v.name}</span>
+            <input
+              className="field-input slim"
+              aria-label={`${v.name} initial value`}
+              type={v.type === 'number' ? 'number' : 'text'}
+              value={String(v.initial)}
+              onChange={(e) => {
+                if (v.type === 'number') {
+                  const n = Number(e.target.value);
+                  if (!Number.isNaN(n)) updateVariable(v.name, { initial: n });
+                } else {
+                  updateVariable(v.name, { initial: e.target.value === 'true' });
+                }
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="signal-group">
+        <div className="signal-title">Outputs</div>
+        {catalogs.outputs.map((o) => (
+          <div key={o.name} className="signal-row">
+            <span className="signal-name">{o.name}</span>
+            <label className="signal-toggle">
+              <input
+                type="checkbox"
+                checked={o.initial}
+                onChange={(e) =>
+                  setCatalogs({
+                    ...(catalogs as unknown as SandboxCatalogs),
+                    outputs: catalogs.outputs.map((x) => (x.name === o.name ? { ...x, initial: e.target.checked } : x)),
+                  })
+                }
+              />
+              starts on
+            </label>
+          </div>
+        ))}
+      </div>
+      <div className="signal-group">
+        <div className="signal-title">Events</div>
+        {catalogs.events.map((ev) => (
+          <div key={ev.name} className="signal-row">
+            <span className="signal-name">{ev.label}</span>
+            <span className="signal-meta">{ev.name}</span>
+          </div>
+        ))}
+      </div>
+      <div className="inspector-actions">
+        <button type="button" className="btn btn-ghost btn-small" onClick={resetCatalogs}>
+          Reset to defaults
+        </button>
+      </div>
+    </details>
+  );
+}
+
+function ChallengeToggles() {
+  const challenges = useEditorStore((s) => s.challenges);
+  const toggleChallenge = useEditorStore((s) => s.toggleChallenge);
+  const level = useEditorStore((s) => s.level);
+  if (!level) return null;
+  return (
+    <details className="challenge-panel">
+      <summary>Challenge Mode ({challenges.length})</summary>
+      <p className="inspector-note">
+        Optional restrictions scored separately from the base inspection (§4.4).
+      </p>
+      {CHALLENGES.map((c) => (
+        <label key={c.id} className="challenge-row">
+          <input
+            type="checkbox"
+            checked={challenges.includes(c.id)}
+            onChange={() => toggleChallenge(c.id)}
+          />
+          <span>
+            <span className="challenge-label">{c.label}</span>
+            <span className="challenge-desc">{c.description}</span>
+          </span>
+        </label>
+      ))}
+    </details>
+  );
+}
+
+function GroupList() {
+  const groups = useEditorStore((s) => s.groups);
+  const renameGroup = useEditorStore((s) => s.renameGroup);
+  const removeGroup = useEditorStore((s) => s.removeGroup);
+  const selectOnly = useEditorStore((s) => s.selectOnly);
+  if (groups.length === 0) return null;
+  return (
+    <>
+      <SectionTitle>Groups</SectionTitle>
+      <div className="group-list">
+        {groups.map((g) => (
+          <div key={g.id} className="group-row">
+            <input
+              className="field-input slim"
+              value={g.name}
+              aria-label="Group name"
+              onChange={(e) => renameGroup(g.id, e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn btn-ghost btn-small"
+              onClick={() => {
+                const first = g.nodeIds[0];
+                if (first) selectOnly(first);
+              }}
+              title="Select a member node"
+            >
+              {g.nodeIds.length}
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger-ghost btn-small"
+              onClick={() => removeGroup(g.id)}
+              title="Remove group frame"
+            >
+              <IconTrash size={13} />
+            </button>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -303,6 +500,7 @@ function OverviewPanel() {
             A freeform bench with generic signals. Build anything, inject events
             from the panel on the canvas, and watch the trace. No scoring here.
           </p>
+          <SandboxSignals />
         </>
       ) : level ? (
         <>
@@ -313,6 +511,7 @@ function OverviewPanel() {
               <li key={i}>{s}</li>
             ))}
           </ol>
+          <ChallengeToggles />
         </>
       ) : null}
 
@@ -359,6 +558,8 @@ function OverviewPanel() {
           )}
         </>
       )}
+
+      <GroupList />
 
       {deduped.length > 0 && (
         <>

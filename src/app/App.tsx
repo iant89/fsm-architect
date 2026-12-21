@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BriefingScreen, CampaignScreen, HelpModal, MenuScreen } from './screens';
 import { EditorScreen } from '../editor/EditorScreen';
-import { clearGraph, loadProgress, type Progress } from '../persistence/storage';
+import { clearFailureRecord, clearGraph, loadProgress, type Progress } from '../persistence/storage';
 import { useSettings } from './settings';
+import { migrateFromLocalStorage } from '../persistence/idb';
 
 type View =
   | { kind: 'menu' }
@@ -16,15 +17,35 @@ export default function App() {
   const [progress, setProgress] = useState<Progress>(() => loadProgress());
   const [helpOpen, setHelpOpen] = useState(false);
   const reducedMotion = useSettings((s) => s.reducedMotion);
+  const highContrast = useSettings((s) => s.highContrast);
+  const textScale = useSettings((s) => s.textScale);
+  const theme = useSettings((s) => s.theme);
+
+  /* One-time legacy localStorage → IndexedDB migration (§15.8). */
+  useEffect(() => {
+    void migrateFromLocalStorage([
+      { store: 'graphs', key: 'graph:sandbox:v1', legacyKey: 'fsm-architect:graph:sandbox:v1' },
+      { store: 'progress', key: 'progress:v1', legacyKey: 'fsm-architect:progress:v1' },
+      { store: 'settings', key: 'settings:v1', legacyKey: 'fsm-architect:settings:v1' },
+    ]);
+  }, []);
 
   useEffect(() => {
     document.body.classList.toggle('reduced-motion', reducedMotion);
-  }, [reducedMotion]);
+    document.body.classList.toggle('high-contrast', highContrast);
+    document.documentElement.style.fontSize = `${16 * textScale}px`;
+    document.documentElement.style.setProperty('--text-scale', String(textScale));
+    document.body.dataset.theme = theme;
+    document.body.classList.toggle('theme-drafting', theme === 'drafting');
+    document.body.classList.toggle('theme-blueprint', theme === 'blueprint');
+    document.body.classList.toggle('theme-slate', theme === 'slate');
+  }, [reducedMotion, highContrast, textScale, theme]);
 
   const refreshProgress = useCallback(() => setProgress(loadProgress()), []);
 
   const resetDesign = useCallback((levelId: number) => {
     clearGraph(`level:${levelId}`);
+    clearFailureRecord(levelId);
   }, []);
 
   return (

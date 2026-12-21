@@ -24,8 +24,12 @@ import {
   IconVolumeOff,
   IconX,
   IconAlert,
+  IconTarget,
 } from '../components/icons';
 import { LogoMark } from '../components/icons';
+import { IconCopy, IconRestart, IconSend as IconImport } from '../components/icons';
+import { toEditorGraph } from './store';
+import { downloadGraphFile, parseGraphFile, pickGraphFile } from '../persistence/graphFile';
 
 interface TopBarProps {
   onExit: () => void;
@@ -45,11 +49,42 @@ export function TopBar({ onExit, gridVariant, onToggleGrid }: TopBarProps) {
   const simulateScenario = useEditorStore((s) => s.simulateScenario);
   const submitLevel = useEditorStore((s) => s.submitLevel);
   const showHint = useEditorStore((s) => s.showHint);
+  const setInspectionOpen = useEditorStore((s) => s.setInspectionOpen);
   const playbackScenario = useEditorStore((s) => s.playback.scenarioName);
   const { zoomIn, zoomOut, fitView } = useReactFlow();
   const viewport = useViewport();
   const { sound, toggleSound } = useSettings();
   const [hintOpen, setHintOpen] = useState(false);
+  const hasStoredFailure = useEditorStore((s) => s.hasStoredFailure);
+  const replayLastFailure = useEditorStore((s) => s.replayLastFailure);
+  const submitting = useEditorStore((s) => s.submitting);
+  const resetDesign = useEditorStore((s) => s.resetDesign);
+
+  const exportDesign = () => {
+    const st = useEditorStore.getState();
+    const graph = toEditorGraph(st.nodes, st.edges);
+    const name = st.level ? `fsm-level-${String(st.level.id).padStart(3, '0')}` : 'fsm-sandbox';
+    downloadGraphFile(graph, name);
+    st.notify('Design exported as JSON.');
+  };
+
+  const confirmReset = () => {
+    if (window.confirm('Reset this design back to the starter graph?')) {
+      resetDesign();
+    }
+  };
+
+  const importDesign = async () => {
+    const text = await pickGraphFile();
+    if (text === null) return;
+    const st = useEditorStore.getState();
+    const { graph, error } = parseGraphFile(text);
+    if (error || !graph) {
+      st.notify(error ?? 'Could not read that file.');
+      return;
+    }
+    st.importGraph(graph);
+  };
 
   const errors = issues.filter((i) => i.severity === 'error').length;
   const warnings = issues.filter((i) => i.severity === 'warning').length;
@@ -146,6 +181,40 @@ export function TopBar({ onExit, gridVariant, onToggleGrid }: TopBarProps) {
 
         <button
           type="button"
+          className="btn btn-ghost btn-small"
+          onClick={() => setInspectionOpen(true)}
+          title="Inspection mode — coverage, never-fired transitions, variable history, traces"
+        >
+          <IconTarget size={15} /> Inspect
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-ghost btn-small"
+          onClick={exportDesign}
+          title="Export this design as a JSON graph file"
+        >
+          <IconCopy size={14} /> Export
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost btn-small"
+          onClick={() => { void importDesign(); }}
+          title="Import a JSON graph file"
+        >
+          <IconImport size={14} /> Import
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost btn-small"
+          onClick={confirmReset}
+          title="Reset this design to the starter graph"
+        >
+          <IconRestart size={14} /> Reset
+        </button>
+
+        <button
+          type="button"
           className="icon-btn"
           onClick={toggleSound}
           title={sound ? 'Mute sounds' : 'Unmute sounds'}
@@ -153,6 +222,16 @@ export function TopBar({ onExit, gridVariant, onToggleGrid }: TopBarProps) {
           {sound ? <IconVolume size={16} /> : <IconVolumeOff size={16} />}
         </button>
 
+        {!sandbox && hasStoredFailure && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={replayLastFailure}
+            title="Replay the last failed scenario on the current graph"
+          >
+            <IconPlay size={13} /> Replay failure
+          </button>
+        )}
         <button
           type="button"
           className="btn btn-simulate"
@@ -162,8 +241,8 @@ export function TopBar({ onExit, gridVariant, onToggleGrid }: TopBarProps) {
           <IconPlay size={15} /> Simulate
         </button>
         {!sandbox && level && (
-          <button type="button" className="btn btn-submit" onClick={submitLevel} title="Submit for scored evaluation">
-            <IconSend size={15} /> Submit
+          <button type="button" className="btn btn-submit" onClick={submitLevel} disabled={submitting} title="Submit for scored evaluation">
+            <IconSend size={15} /> {submitting ? 'Verifying…' : 'Submit'}
           </button>
         )}
       </div>

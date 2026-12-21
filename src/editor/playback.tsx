@@ -106,6 +106,45 @@ export function TracePanel() {
         </div>
       )}
 
+      {playback.guardChecks.length > 0 && (
+        <>
+          <div className="inspector-section-head"><span>Evaluated guards</span></div>
+          <div className="guard-checks">
+            {playback.guardChecks.map((g, i) => (
+              <div key={i} className={`guard-check ${g.ok ? 'ok' : 'no'}`}>
+                <span className="guard-check-icon">{g.ok ? '✓' : '✗'}</span>
+                <span className="mono">{g.text}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {snapshot.timers && snapshot.timers.length > 0 && (
+        <>
+          <div className="inspector-section-head"><span>Timer queue</span></div>
+          <div className="live-values">
+            {snapshot.timers.map((t) => (
+              <div key={t.name} className="live-row">
+                <span>{t.name}</span>
+                <span className="mono live-var">expires t={t.expiry}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {snapshot.results && snapshot.results.length > 0 && (
+        <>
+          <div className="inspector-section-head"><span>Recorded results</span></div>
+          <div className="live-values">
+            {snapshot.results.map((r, i) => (
+              <div key={`${r}-${i}`} className="live-row">
+                <span className="mono">{r}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       <div className="inspector-section-head"><span>Trace</span></div>
       <div className="trace-list" ref={listRef}>
         {playback.trace.map((e) => (
@@ -215,6 +254,11 @@ export function PlaybackDock() {
         onChange={(e) => setPlaybackIndex(Number(e.target.value))}
         aria-label="Trace timeline"
       />
+      {entry && (
+        <span className="dock-action" title={entry.message}>
+          {entry.message}
+        </span>
+      )}
       <span className="dock-clock mono">
         t={entry?.t ?? 0} · {index + 1}/{trace.length}
       </span>

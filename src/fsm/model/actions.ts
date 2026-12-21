@@ -37,6 +37,12 @@ export function actionSummary(a: FSMAction, r: LabelResolvers = {}): string {
       return `Start timer "${a.timer}" (${a.duration}t)`;
     case 'cancelTimer':
       return `Cancel timer "${a.timer}"`;
+    case 'reserveResource':
+      return `Reserve resource "${a.resource}"`;
+    case 'releaseResource':
+      return `Release resource "${a.resource}"`;
+    case 'recordResult':
+      return `Record result "${a.result}"`;
     case 'log':
       return a.message;
   }

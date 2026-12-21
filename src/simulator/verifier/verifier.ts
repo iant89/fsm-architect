@@ -15,6 +15,7 @@ import type { CompiledMachine } from '../../fsm/compiler/compile';
 import { evalGuard } from '../../fsm/model/guards';
 import type { CmpOp, EndOutcome, GuardExpr, Scalar } from '../../fsm/model/types';
 import { runScenario, type RunResult, type TraceEntry } from '../../fsm/runtime/runtime';
+import { evaluateChallenges } from './challenges';
 import type { TimedEvent } from '../../fsm/runtime/runtime';
 
 export type ScenarioCategory = 'standard' | 'edge' | 'recovery' | 'safety';
@@ -86,6 +87,17 @@ export interface VerifyResult {
     unhandledCatalogEvents: string[];
   };
   runs: Map<string, RunResult>;
+  /** Optional mastery goals achieved on this submission (spec §12.5). */
+  mastery: MasteryGoal[];
+  /** Challenge Mode outcomes, separate from the score (spec §4.4). */
+  challenges: import('./challenges').ChallengeResult[];
+}
+
+export interface MasteryGoal {
+  id: string;
+  label: string;
+  achieved: boolean;
+  detail?: string;
 }
 
 const WEIGHTS: Record<ScenarioCategory, number> = {
@@ -94,6 +106,16 @@ const WEIGHTS: Record<ScenarioCategory, number> = {
   recovery: 150,
   safety: 150,
 };
+
+/** Per-level scoring weights (spec §14.1). Omitted fields fall back to the 1,000-pt model (§12.1). */
+export interface ScoreWeights {
+  standard?: number;
+  edge?: number;
+  recovery?: number;
+  safety?: number;
+  efficiency?: number;
+  structure?: number;
+}
 
 function boolText(b: boolean): string {
   return b ? 'ON' : 'OFF';
@@ -277,6 +299,11 @@ export function verifyMachine(
     parNodes: number;
     passScore: number;
     hintLevel?: number;
+    weights?: ScoreWeights;
+    /** Optional Challenge Mode ids to evaluate separately (§4.4). */
+    challenges?: string[];
+    /** Original editor graph (needed for node-kind challenges). */
+    graph?: import('../../fsm/model/types').EditorGraph;
   },
 ): VerifyResult {
   const outputLabels = new Map(machine.catalogs.outputs.map((o) => [o.name, o.label]));
@@ -310,11 +337,16 @@ export function verifyMachine(
 
   /* ---------- scoring (spec §12.1) ---------- */
 
+  const w = opts.weights ?? {};
+  const weightOf = (cat: ScenarioCategory): number => w[cat] ?? WEIGHTS[cat];
+  const effWeight = w.efficiency ?? 100;
+  const structWeight = w.structure ?? 50;
+
   const categoryPoints = (cat: ScenarioCategory): number => {
     const rs = requirementResults.filter((r) => r.category === cat);
-    if (rs.length === 0) return WEIGHTS[cat];
+    if (rs.length === 0) return weightOf(cat);
     const passed = rs.filter((r) => r.passed).length;
-    return Math.round((passed / rs.length) * WEIGHTS[cat]);
+    return Math.round((passed / rs.length) * weightOf(cat));
   };
 
   const correctness = categoryPoints('standard');
@@ -323,11 +355,11 @@ export function verifyMachine(
   const safety = categoryPoints('safety');
 
   const excessNodes = Math.max(0, opts.nodeCount - opts.parNodes);
-  const efficiency = Math.max(15, 100 - excessNodes * 7);
+  const efficiency = Math.round((Math.max(15, 100 - excessNodes * 7) / 100) * effWeight);
 
   const structure = Math.max(
     0,
-    50 - machine.unreachableStateIds.length * 8 - machine.warningCount * 3,
+    structWeight - machine.unreachableStateIds.length * Math.round(structWeight * 0.16) - machine.warningCount * Math.round(structWeight * 0.06),
   );
 
   const breakdown: ScoreBreakdown = {
@@ -397,6 +429,171 @@ export function verifyMachine(
     });
   }
 
+  /* ---------- extended issue taxonomy (spec §10.6) ---------- */
+
+  // Deadlock: a reachable non-terminal state the run entered and then could not
+  // leave because nothing handled the next event (a run ended inside it).
+  const stalledReachable = new Set<string>();
+  for (const [, run] of runs) {
+    const last = run.finalSnapshot.stateId;
+    const info = machine.states.get(last);
+    if (info && info.kind !== 'end' && run.stats.unhandled.length > 0) stalledReachable.add(last);
+  }
+  for (const id of stalledReachable) {
+    diagnostics.push({
+      severity: 'warning',
+      code: 'deadlock',
+      text: `"${machine.states.get(id)?.name ?? id}" stalled: an incoming event was ignored and the machine could not continue.`,
+      nodeId: id,
+    });
+  }
+
+  // Infinite / zero-time loop: a run hit the step or time budget (fault recorded).
+  const loopRuns = new Set<string>();
+  for (const sc of scenarios) {
+    const run = runs.get(sc.name);
+    if (run?.stats.fault) {
+      loopRuns.add(run.stats.fault);
+      diagnostics.push({
+        severity: 'warning',
+        code: 'infinite-loop',
+        text: `Scenario "${sc.name}" hit the ${run.stats.fault === 'time-budget-exceeded' ? 'time' : 'step'} budget — the machine may loop without making progress.`,
+      });
+      break;
+    }
+  }
+
+  // Timer error: a timer expired and the resulting timerExpired event was
+  // ignored (no transition in the current state handles it).
+  let timerIgnored = false;
+  for (const [, run] of runs) {
+    if (run.stats.unhandled.some((u) => u.event === 'timerExpired')) timerIgnored = true;
+  }
+  if (timerIgnored) {
+    diagnostics.push({
+      severity: 'warning',
+      code: 'timer-error',
+      text: 'A timer expired but "timerExpired" was not handled in the state that was active — the wake-up was lost.',
+    });
+  }
+
+  // Resource conflict: reserve while held, release while not held (recorded by runtime).
+  let conflicts = 0;
+  const conflictResources = new Set<string>();
+  for (const [, run] of runs) {
+    for (const c of run.stats.resourceConflicts) {
+      conflicts += 1;
+      conflictResources.add(c.resource);
+    }
+  }
+  if (conflicts > 0) {
+    diagnostics.push({
+      severity: 'warning',
+      code: 'resource-conflict',
+      text: `Resource ownership conflict on ${[...conflictResources].map((r) => `"${r}"`).join(', ')} — a resource was reserved while held or released while free.`,
+    });
+  }
+
+  // Race / interleaving: more than one transition matched the same event with a
+  // non-deterministic guard outcome (runtime records "first wired path wins").
+  let notes = 0;
+  for (const [, run] of runs) {
+    notes += run.trace.filter((e) => e.type === 'note' && e.message.startsWith('Multiple transitions enabled')).length;
+  }
+  if (notes > 0) {
+    diagnostics.push({
+      severity: 'info',
+      code: 'race-ambiguity',
+      text: `Multiple transitions were enabled by the same event ${notes} time${notes > 1 ? 's' : ''} — ordering made the choice non-obvious.`,
+    });
+  }
+
+  // Excessive complexity: far over par or very many nodes for the contract.
+  if (opts.nodeCount > opts.parNodes * 2 && opts.nodeCount - opts.parNodes >= 8) {
+    diagnostics.push({
+      severity: 'info',
+      code: 'excessive-complexity',
+      text: `This design uses ${opts.nodeCount} nodes against a par of ${opts.parNodes}.`,
+    });
+  }
+  if (machine.transitions.length > 60) {
+    diagnostics.push({
+      severity: 'info',
+      code: 'excessive-complexity',
+      text: `${machine.transitions.length} compiled transitions were produced — consider simplifying.`,
+    });
+  }
+
+  /* ---------- mastery challenges (spec §12.5) ---------- */
+
+  const mastery: MasteryGoal[] = [];
+  {
+    // 100% state coverage
+    const totalEnterable = [...machine.states.values()].filter((x) => x.kind !== 'end').length;
+    const visitedNonEnd = [...visitedStates].filter((id) => machine.states.get(id)?.kind !== 'end').length;
+    const fullCoverage = totalEnterable > 0 && visitedNonEnd >= totalEnterable;
+    mastery.push({
+      id: 'full-coverage',
+      label: 'Enter every state during testing',
+      achieved: fullCoverage,
+      detail: `${visitedNonEnd}/${totalEnterable} states entered`,
+    });
+    // All tests passed
+    mastery.push({
+      id: 'no-failed-runs',
+      label: 'Pass every test requirement',
+      achieved: requirementResults.every((r) => r.passed),
+    });
+    // No unreachable states
+    mastery.push({
+      id: 'no-unreachable',
+      label: 'No unreachable states',
+      achieved: machine.unreachableStateIds.length === 0,
+    });
+    // At or under par nodes
+    mastery.push({
+      id: 'under-par',
+      label: `At or under par (${opts.parNodes} nodes)`,
+      achieved: opts.nodeCount <= opts.parNodes,
+      detail: `${opts.nodeCount} nodes`,
+    });
+    // No timer usage / no ambiguity notes
+    const usedTimer = machine.transitions.some((t) =>
+      t.actions.some((a) => a.action.kind === 'startTimer' || a.action.kind === 'cancelTimer'),
+    );
+    mastery.push({
+      id: 'no-timers',
+      label: 'Solve without timers',
+      achieved: !usedTimer,
+    });
+    // Any fault injections recovered = all recovery-category requirements passed
+    const recoveryReqs = requirementResults.filter((r) => r.category === 'recovery');
+    if (recoveryReqs.length > 0) {
+      mastery.push({
+        id: 'all-recovered',
+        label: 'Recover from every fault injection',
+        achieved: recoveryReqs.every((r) => r.passed),
+      });
+    }
+    // 100 consecutive cycles: infer from a standard scenario with >= 3 output transitions
+    const cycleRuns = [...runs.values()].filter((r) => r.stats.firedTransitions >= 3 && !r.stats.fault);
+    if (cycleRuns.length > 0) {
+      mastery.push({
+        id: 'cycles',
+        label: 'Run repeated cycles without error',
+        achieved: cycleRuns.every((r) => r.stats.unhandled.length === 0),
+      });
+    }
+  }
+
+  const challengeResults = opts.challenges && opts.challenges.length > 0 && opts.graph
+    ? evaluateChallenges(machine, opts.graph, scenarios, {
+        enabled: opts.challenges,
+        nodeCount: opts.nodeCount,
+        parNodes: opts.parNodes,
+      })
+    : [];
+
   return {
     passed,
     safetyViolation,
@@ -406,6 +603,8 @@ export function verifyMachine(
     requirementResults,
     scenarioResults,
     diagnostics,
+    mastery,
+    challenges: challengeResults,
     coverage: {
       visitedStates: visitedStates.size,
       totalStates: machine.states.size,

@@ -4,7 +4,8 @@
 
 import { CERTIFICATIONS } from '../levels/types';
 import { ALL_LEVELS, getLevel } from '../levels';
-import { isLevelUnlocked, type Progress } from '../persistence/storage';
+import { DIFFICULTY_LABEL, difficultyOf } from '../levels/types';
+import { ACHIEVEMENTS, isLevelUnlocked, loadProgress, type Progress } from '../persistence/storage';
 import { useSettings } from './settings';
 import {
   IconBook,
@@ -56,7 +57,8 @@ function HeroGraph() {
 }
 
 export function MenuScreen({ onCampaign, onSandbox, onHelp }: { onCampaign: () => void; onSandbox: () => void; onHelp: () => void }) {
-  const { sound, reducedMotion, toggleSound, toggleReducedMotion } = useSettings();
+  const { sound, reducedMotion, highContrast, textScale, theme, toggleSound, toggleReducedMotion, toggleHighContrast, setTextScale, setTheme } = useSettings();
+  const progress = loadProgress();
   return (
     <div className="menu-screen">
       <HeroGraph />
@@ -99,7 +101,29 @@ export function MenuScreen({ onCampaign, onSandbox, onHelp }: { onCampaign: () =
           <button type="button" className={`toggle-pill ${reducedMotion ? 'on' : ''}`} onClick={toggleReducedMotion}>
             Reduced motion {reducedMotion ? 'on' : 'off'}
           </button>
+          <button type="button" className={`toggle-pill ${highContrast ? 'on' : ''}`} onClick={toggleHighContrast}>
+            High contrast {highContrast ? 'on' : 'off'}
+          </button>
+          <span className="text-scale" role="group" aria-label="Text size">
+            <button type="button" className="icon-btn small" onClick={() => setTextScale(textScale - 0.1)} aria-label="Smaller text" title="Smaller text">A−</button>
+            <span className="text-scale-value">{Math.round(textScale * 100)}%</span>
+            <button type="button" className="icon-btn small" onClick={() => setTextScale(textScale + 0.1)} aria-label="Larger text" title="Larger text">A+</button>
+          </span>
+          <span className="theme-picker" role="group" aria-label="Canvas skin">
+            {(['ivory', 'drafting', 'blueprint', 'slate'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`toggle-pill ${theme === t ? 'on' : ''}`}
+                onClick={() => setTheme(t)}
+                title={`Canvas skin: ${t}`}
+              >
+                {t}
+              </button>
+            ))}
+          </span>
         </div>
+        <CareerStrip progress={progress} />
       </div>
       <footer className="menu-footer">Think in states. Build the logic.</footer>
     </div>
@@ -108,6 +132,38 @@ export function MenuScreen({ onCampaign, onSandbox, onHelp }: { onCampaign: () =
 
 function medalClass(medal: string): string {
   return medal.toLowerCase().replace(/\s+/g, '-');
+}
+
+function CareerStrip({ progress }: { progress: Progress }) {
+  const unlocked = new Set(progress.achievements ?? []);
+  const recent = (progress.history ?? []).slice(-3).reverse();
+  return (
+    <details className="career-panel">
+      <summary>
+        Career — {unlocked.size}/{ACHIEVEMENTS.length} achievements · {progress.history?.length ?? 0} submissions
+      </summary>
+      <div className="career-achievements">
+        {ACHIEVEMENTS.map((a) => (
+          <span key={a.id} className={`career-achievement ${unlocked.has(a.id) ? 'unlocked' : ''}`} title={a.description}>
+            {a.label}
+          </span>
+        ))}
+      </div>
+      {recent.length > 0 && (
+        <div className="career-history">
+          <div className="career-history-title">Recent submissions</div>
+          {recent.map((h, i) => (
+            <div key={i} className="career-history-row">
+              <span className={h.passed ? 'career-pass' : 'career-fail'}>{h.passed ? 'Passed' : 'Failed'}</span>
+              <span className="mono">{h.score}</span>
+              <span>{h.medal}</span>
+              <span className="mono">{new Date(h.at).toLocaleDateString()}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </details>
+  );
 }
 
 export function CampaignScreen({
@@ -172,6 +228,12 @@ export function CampaignScreen({
                     </span>
                     <span className="level-title">{title}</span>
                     <span className="level-brief">{level?.endResult ?? ''}</span>
+                    {level && (
+                      <span className="level-difficulty" title={`Difficulty: ${DIFFICULTY_LABEL[difficultyOf(level)]}`}>
+                        {'●'.repeat(difficultyOf(level))}{'○'.repeat(5 - difficultyOf(level))}
+                        <em>{DIFFICULTY_LABEL[difficultyOf(level)]}</em>
+                      </span>
+                    )}
                     {prog && (
                       <span className="level-score">
                         <IconTrophy size={13} /> Best {prog.bestScore}/1000
@@ -220,7 +282,7 @@ export function BriefingScreen({
         <div>
           <h1>Level {String(levelId).padStart(3, '0')} — {level.title}</h1>
           <p className="page-sub">
-            Certification {String(level.certification).padStart(2, '0')} · {CERTIFICATIONS[level.certification - 1]?.title} · pass at {level.passScore}/1000
+            Certification {String(level.certification).padStart(2, '0')} · {CERTIFICATIONS[level.certification - 1]?.title} · {DIFFICULTY_LABEL[difficultyOf(level)]} difficulty · pass at {level.passScore}/1000
             {prog?.passed ? ` · best ${prog.bestScore} (${prog.medal})` : ''}
           </p>
         </div>

@@ -8,8 +8,48 @@
 let ctx: AudioContext | null = null;
 let enabled = true;
 
+export type SoundLayer = 'ui' | 'sim';
+
+/** Volume layers (spec §18): master scales every cue; mixing controls sit on top. */
+const layers: Record<SoundLayer | 'master', number> = { master: 1, ui: 1, sim: 1 };
+const layerGains: Partial<Record<SoundLayer, GainNode>> = {};
+
 export function setSoundEnabled(on: boolean): void {
   enabled = on;
+}
+
+export function setMasterVolume(v: number): void {
+  layers.master = Math.min(1, Math.max(0, v));
+}
+
+export function setLayerVolume(layer: SoundLayer, v: number): void {
+  const clamped = Math.min(1, Math.max(0, v));
+  layers[layer] = clamped;
+  const gain = layerGains[layer];
+  if (ctx && gain) {
+    try {
+      gain.gain.setValueAtTime(clamped * layers.master, ctx.currentTime);
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+export function getLayerVolume(layer: SoundLayer): number {
+  return layers[layer];
+}
+
+function layerNode(layer: SoundLayer): AudioNode {
+  const audio = ctx;
+  if (!audio) throw new Error('no audio');
+  let gain = layerGains[layer];
+  if (!gain) {
+    gain = audio.createGain();
+    gain.gain.value = layers[layer] * layers.master;
+    gain.connect(audio.destination);
+    layerGains[layer] = gain;
+  }
+  return gain;
 }
 
 function ac(): AudioContext | null {
@@ -27,7 +67,7 @@ function ac(): AudioContext | null {
   }
 }
 
-function tone(freq: number, dur: number, type: OscillatorType, gain: number, delay = 0): void {
+function tone(freq: number, dur: number, type: OscillatorType, gain: number, delay = 0, layer: SoundLayer = 'ui'): void {
   const audio = ac();
   if (!audio) return;
   try {
@@ -38,7 +78,7 @@ function tone(freq: number, dur: number, type: OscillatorType, gain: number, del
     osc.frequency.setValueAtTime(freq, t0);
     g.gain.setValueAtTime(gain, t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g).connect(audio.destination);
+    osc.connect(g).connect(layerNode(layer));
     osc.start(t0);
     osc.stop(t0 + dur + 0.02);
   } catch {
@@ -59,16 +99,16 @@ export const sfx = {
     tone(660, 0.04, 'sine', 0.025);
   },
   pulse() {
-    tone(440, 0.06, 'sine', 0.03);
+    tone(440, 0.06, 'sine', 0.03, 0, 'sim');
   },
   error() {
-    tone(160, 0.14, 'square', 0.03);
-    tone(120, 0.16, 'square', 0.025, 0.05);
+    tone(160, 0.14, 'square', 0.03, 0, 'sim');
+    tone(120, 0.16, 'square', 0.025, 0.05, 'sim');
   },
   success() {
-    tone(659, 0.12, 'sine', 0.05);
-    tone(880, 0.12, 'sine', 0.05, 0.09);
-    tone(1318, 0.2, 'sine', 0.045, 0.18);
+    tone(659, 0.12, 'sine', 0.05, 0, 'sim');
+    tone(880, 0.12, 'sine', 0.05, 0.09, 'sim');
+    tone(1318, 0.2, 'sine', 0.045, 0.18, 'sim');
   },
   delete() {
     tone(300, 0.06, 'triangle', 0.035);

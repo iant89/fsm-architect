@@ -1039,3 +1039,278 @@ src/
 ├── effects/
 ├── persistence/
 └── workers/
+
+---
+
+# 16. Data Model & Runtime Contracts
+
+## 16.1 Graph Definition
+FSMDefinition contains an ID, name, initial configuration, states, transitions, variables, and optional machine instances. Editor positions and presentation metadata should be stored separately from executable semantics.
+
+## 16.2 State
+FSMState contains stable ID, display name, entry actions, exit actions, and optional tags. State IDs are immutable across rename operations.
+
+## 16.3 Transition
+FSMTransition contains ID, source state, target state, trigger event, optional guard, action list, and explicit priority or ordering metadata.
+
+## 16.4 Variable
+FSMVariable defines name, finite type/domain, initial value, and bounds. Prefer booleans, enums, bounded integers, and finite-domain values for campaign verification.
+
+## 16.5 Action
+FSMAction uses a discriminated union of whitelisted action types with schema-validated parameters. Unknown action types fail compilation.
+
+## 16.6 Separation
+The editor graph, compiled runtime machine, level behavioral contract, and execution trace are separate data products with explicit versioned interfaces.
+
+---
+
+# 17. Performance, Reliability & Security
+
+## 17.1 Responsiveness
+Target 60 FPS on supported desktop hardware during ordinary editing. Keep graph interaction responsive with hundreds of nodes; use virtualization/culling and avoid unnecessary React rerenders.
+
+## 17.2 Simulation
+Run in a worker with cancellation, time budgets, transition limits, and memory budgets. Large test suites should report progress and allow cancellation.
+
+## 17.3 Determinism
+Use seeded randomness, stable event ordering, explicit numeric precision rules, and versioned runtime semantics. Store the runtime version with saved traces.
+
+## 17.4 Security
+Never use eval, Function constructors, or arbitrary user JavaScript for node actions. Interpret a safe action DSL. Validate imported projects and treat community levels as untrusted data.
+
+## 17.5 Data Integrity
+Autosave with versioned migrations, recoverable checkpoints, and corruption detection. A failed simulation must not corrupt the player's graph or campaign state.
+
+---
+
+# 18. Accessibility, Audio & Feedback
+
+## 18.1 Accessibility
+Keyboard-operable node selection and wiring, visible focus, scalable UI, color-independent state labels, reduced-motion mode, high contrast, adjustable particle density, and remappable shortcuts.
+
+## 18.2 Audio Layers
+Separate master, music, UI, and simulation-effect volumes. Node placement uses a soft mechanical click; port connection a magnetic snap; signal execution a subtle pulse; errors a restrained diagnostic tone; certification completion a short celebratory sting.
+
+## 18.3 Feedback Restraint
+Use sound and animation to reinforce meaningful events. Avoid constant ambient noise, excessive camera shake, flashing, or reward effects that obscure engineering information.
+
+---
+
+# 19. Development Roadmap & Acceptance Gates
+
+- **Phase 1 — Runtime foundation** — Build graph-independent FSM model, compiler, deterministic clock, events, guards, actions, variables, and runtime tests. Gate: reproducible traces and complete unit coverage of core semantics.
+- **Phase 2 — Editor vertical slice** — Implement canvas, five core node types, typed ports, snapping, auto-routing, selection, undo/redo, properties, and save/load. Gate: complete Level 1 can be authored and persisted.
+- **Phase 3 — Simulator** — Implement worker execution, scenario runner, contract verifier, trace recording, failure replay, and diagnostics. Gate: intentionally faulty machines produce precise reproducible reports.
+- **Phase 4 — First ten levels** — Author full contracts and acceptance suites for Certification 01. Gate: every written requirement maps to tests and alternate valid topologies pass.
+- **Phase 5 — Presentation polish** — Implement particles, signal pulses, sound, transitions, campaign UI, briefing, results, and accessibility options. Gate: coherent premium experience without compromising readability.
+- **Phase 6 — Full campaign** — Add variables, timers, fault recovery, resource sharing, concurrent FSMs, and all 100 level contracts. Gate: progressive mechanics and stable performance.
+- **Phase 7 — Community and replayability** — Add sandbox sharing, custom level authoring, challenge modes, leaderboards, and optional online evaluation.
+
+---
+
+# 20. Risks & Mitigations
+
+- **Graph complexity** — Large diagrams become unreadable. Mitigate with grouping, submachines, minimap, auto-layout, routing corridors, graph search, and progressive disclosure.
+- **Verification explosion** — Exhaustive testing grows rapidly. Use bounded domains, depth limits, property-based generation, targeted invariants, and staged test budgets.
+- **Solution leakage** — Client-side hidden tests can be inspected. Keep authoritative competitive tests server-side; treat offline secrecy as a deterrent, not a guarantee.
+- **Ambiguous requirements** — Poorly specified jobs lead to unfair grading. Require contract-to-brief traceability and test review for every level.
+- **Overengineering early** — Advanced concurrency can delay the core loop. Ship a high-quality single-machine vertical slice before introducing multi-agent systems.
+- **Visual overload** — Particles and glow reduce readability. Keep effects event-driven, restrained, scalable, and disabled or reduced in accessibility settings.
+
+---
+
+# 21. Release Definition & Success Criteria
+
+- **Minimum compelling release** — A polished editor, deterministic runtime, simulation/trace replay, behavioral scoring, diagnostic-only feedback, first 10 levels, local persistence, and a coherent campaign shell.
+- **Full campaign release** — All 100 authored levels, ten certifications, all planned mechanics, robust progression, achievements, inspection mode, and optional mastery challenges.
+- **Quality bar** — Players can understand each job, construct a machine without fighting the editor, reproduce failures, and improve through useful diagnostics. Alternate correct FSM designs are accepted. The interface remains readable under complexity.
+- **North-star metric** — The player feels that they designed and proved a working machine—not that they guessed the developer's hidden diagram.
+
+---
+
+# Appendix A — Complete 100-Level Campaign
+
+Each level states the intended end result and required operational steps. These steps describe player-visible behavior; they do not prescribe the hidden FSM topology.
+
+## Certification 01 — Basic Operations
+
+States, simple transitions, inputs, outputs, and terminal states.
+
+| Level | End result | Required steps |
+|---|---|---|
+| 001 — **Light switch controller** | A light turns on while a switch is pressed and turns off when released. | Detect press; activate light; detect release; deactivate light. |
+| 002 — **Automatic door** | A door responds to open and close commands. | Receive open command; open door; receive close command; close door. |
+| 003 — **Basic access latch** | A door unlocks when an access button is activated and remains unlocked until reset. | Wait for activation; unlock; hold unlocked condition; reset to locked. |
+| 004 — **Three-colour traffic signal** | A signal cycles red, green, yellow, then repeats. | Display red; change to green; change to yellow; return to red. |
+| 005 — **Two-floor elevator** | An elevator travels between two floors and serves a request. | Receive floor request; travel; open doors; wait for next request. |
+| 006 — **Washing machine cycle** | A washer moves from idle through washing to completion. | Start cycle; wash; finish; signal completion; await reset. |
+| 007 — **Pedestrian crossing** | A crossing request safely interrupts vehicle flow. | Wait for request; stop traffic; enable crossing; restore traffic. |
+| 008 — **Payment vending machine** | A vending machine dispenses an item after payment. | Wait for payment; accept payment; dispense item; return to idle. |
+| 009 — **Parking entry gate** | A gate opens for a valid entry and closes after the vehicle passes. | Detect vehicle; validate ticket; open gate; detect departure; close gate. |
+| 010 — **Conveyor start/stop** | A conveyor runs on command and stops on request. | Wait for start; activate conveyor; stop on request; return to idle. |
+
+## Certification 02 — Conditional Logic
+
+Boolean guards, branching, validation, and rejection.
+
+| Level | End result | Required steps |
+|---|---|---|
+| 011 — **Password door** | A door unlocks only for a valid password. | Receive password; validate; unlock if correct; reject if incorrect. |
+| 012 — **Temperature fan** | A fan runs above a temperature threshold and stops below it. | Read temperature; compare threshold; activate or deactivate fan. |
+| 013 — **Product acceptance gate** | Only approved product types pass inspection. | Receive item; inspect type; accept approved items; reject others. |
+| 014 — **Armed door alarm** | An alarm activates if a monitored door opens while armed. | Arm system; monitor door; trigger alarm if opened; disarm safely. |
+| 015 — **Ambient lighting** | Lighting responds to ambient brightness. | Read brightness; compare threshold; activate or deactivate lighting. |
+| 016 — **Sufficient-payment dispenser** | A dispenser operates only when payment covers the price. | Receive payment; compare cost; dispense if sufficient; reject insufficient payment. |
+| 017 — **Smart irrigation** | Watering occurs only when soil is dry and rain is not detected. | Check soil moisture; check rain; evaluate both conditions; water only when permitted. |
+| 018 — **Role-based access** | Credentials determine which areas a user may enter. | Read credentials; determine access level; evaluate area permission; allow or deny. |
+| 019 — **Weight sorter** | Packages are routed according to weight bands. | Weigh package; classify weight; activate corresponding sorting output. |
+| 020 — **Tunnel vehicle clearance** | A vehicle enters only when dimensions and tunnel availability are safe. | Check height; check width; check tunnel availability; approve or deny. |
+
+## Certification 03 — Industrial Automation
+
+Sensors, actuators, sequencing, and interlocks.
+
+| Level | End result | Required steps |
+|---|---|---|
+| 021 — **Bottle filling line** | Bottles are positioned, filled, checked, and released. | Detect bottle; position; fill; verify level; release bottle. |
+| 022 — **Pick-and-place arm** | A robot grips an object and moves it to a destination. | Detect object; grip; verify grip; move; release. |
+| 023 — **Automatic car wash** | A vehicle passes through a controlled wash sequence. | Detect vehicle; position; wash; rinse; dry; release. |
+| 024 — **Packaging machine** | Products are packaged, sealed, inspected, and ejected. | Receive product; load packaging; seal; inspect; eject. |
+| 025 — **Defective product sorter** | Inspection results determine the product route. | Inspect product; classify; route defective items; route approved items. |
+| 026 — **Water treatment sequence** | Water is filtered and treated before release. | Check supply; filter; treat; verify quality; release or recirculate. |
+| 027 — **Warehouse loading conveyor** | Packages are routed to the correct destination. | Detect package; identify destination; route package; verify delivery. |
+| 028 — **Multi-stage production line** | Material passes through two processing stages and inspection. | Load material; process stage one; process stage two; inspect; unload. |
+| 029 — **Hydraulic press controller** | A press operates only after safety and clamping checks. | Verify safety; clamp material; press; release pressure; unclamp. |
+| 030 — **Mine conveyor and crusher** | Material moves through a monitored conveyor/crusher process. | Check hopper; verify conveyor; activate crusher; monitor output; handle blockage. |
+
+## Certification 04 — Time & Scheduling
+
+Timers, delays, deadlines, and timeouts.
+
+| Level | End result | Required steps |
+|---|---|---|
+| 031 — **Timed traffic light** | Traffic lights cycle using defined intervals. | Start red timer; switch green; start green timer; switch yellow; repeat. |
+| 032 — **Timed automatic door** | A door closes after a delay unless obstructed. | Open door; start timer; close at timeout; reopen or hold if obstructed. |
+| 033 — **Security arming countdown** | A security system allows cancellation before monitoring begins. | Receive arm command; start countdown; accept cancellation; activate monitoring. |
+| 034 — **Operator inactivity shutdown** | A machine shuts down after a period without operator input. | Start idle timer; reset on activity; shut down on timeout. |
+| 035 — **Timed irrigation** | Water flows for a configured duration when conditions allow. | Check conditions; open valve; water for duration; close valve. |
+| 036 — **Timed cooking appliance** | A cooker heats, maintains temperature, and completes at the deadline. | Select program; heat; maintain temperature; finish at deadline. |
+| 037 — **Elevator door timeout** | Elevator doors close after a maximum open interval unless obstructed. | Open doors; monitor timer; close at timeout; handle obstruction. |
+| 038 — **Delayed retry controller** | A failed operation is retried after a delay, up to a limit. | Attempt operation; detect failure; wait; retry; terminate after retry limit. |
+| 039 — **Battery charging station** | A charging station monitors voltage and duration. | Check battery; charge; monitor voltage and time; stop safely. |
+| 040 — **Industrial shutdown sequence** | A process shuts down in a safe order. | Stop incoming material; finish active work; disable machinery; verify shutdown. |
+
+## Certification 05 — Data & Memory
+
+Variables, counters, thresholds, and accumulated values.
+
+| Level | End result | Required steps |
+|---|---|---|
+| 041 — **Vending balance tracker** | A vending machine tracks deposited money and returns change. | Accept coins; update balance; verify cost; dispense; return change. |
+| 042 — **Combination lock** | A lock validates a stored digit sequence. | Accept digits; store sequence; validate combination; unlock or reset. |
+| 043 — **Parking capacity counter** | A garage rejects entries when full and tracks departures. | Count entries; compare capacity; reject when full; decrement on departure. |
+| 044 — **Quantity filler** | A machine fills containers to a target quantity. | Measure quantity; add material; stop at target; verify final amount. |
+| 045 — **Inventory dispenser** | A dispenser tracks stock and prevents negative inventory. | Check stock; dispense; decrement inventory; reject unavailable items. |
+| 046 — **Login lockout** | Repeated failed logins trigger a temporary or configured lockout. | Validate login; increment failures; reset on success; lock at limit. |
+| 047 — **Production target counter** | Production stops after a configured number of completed units. | Count completed products; compare target; stop production; signal completion. |
+| 048 — **Fuel dispenser** | Fuel delivery stops at requested payment or tank capacity. | Track volume; monitor payment limit; monitor capacity; stop at first limit. |
+| 049 — **Sensor running average** | A machine calculates an average and triggers at a threshold. | Collect readings; update stored data; calculate average; compare threshold. |
+| 050 — **Warehouse inventory distribution** | Orders reserve stock, distribute available items, and reconcile shortages. | Receive orders; reserve stock; distribute available items; track shortages; reconcile. |
+
+## Certification 06 — Fault Tolerance
+
+Fault detection, retries, recovery, fallback, and safety.
+
+| Level | End result | Required steps |
+|---|---|---|
+| 051 — **Motor failure monitor** | A machine detects motor failure and enters a safe fault condition. | Start motor; monitor feedback; detect failure; stop safely; report fault. |
+| 052 — **Network reconnect controller** | A device reconnects with backoff after network loss. | Monitor connection; detect loss; retry; increase backoff; report permanent failure. |
+| 053 — **Redundant cooling system** | Backup cooling engages when primary cooling fails. | Monitor temperature; activate primary; detect failure; engage backup. |
+| 054 — **Conveyor blockage recovery** | A blocked conveyor stops and attempts a controlled recovery. | Monitor flow; detect blockage; stop; attempt clearing; recover or fault. |
+| 055 — **Battery overheating protection** | Charging is reduced or disconnected at unsafe temperatures. | Monitor temperature; reduce charging; disconnect at critical threshold; require safe recovery. |
+| 056 — **Elevator emergency response** | An elevator stops and enters an emergency procedure when required. | Monitor operation; detect emergency; stop movement; initiate rescue procedure; require inspection. |
+| 057 — **Pump pressure-loss protection** | Pressure loss causes isolation and alarm. | Monitor pressure; detect loss; isolate system; activate alarm; verify recovery. |
+| 058 — **Inspection equipment failure** | Production pauses safely when inspection equipment fails. | Detect inspection failure; suspend affected production; retry diagnostics; recover or shut down. |
+| 059 — **Redundant sensor disagreement** | Disagreeing sensors trigger fallback behavior. | Compare readings; detect disagreement; use safe fallback; report sensor fault. |
+| 060 — **Self-recovering process controller** | A controller isolates, classifies, and recovers from faults. | Detect faults; classify severity; isolate subsystem; recover when safe; escalate persistent faults. |
+
+## Certification 07 — Complex Systems
+
+Shared resources, interacting processes, queues, and coordination.
+
+| Level | End result | Required steps |
+|---|---|---|
+| 061 — **Two-lane intersection** | Two traffic directions share an intersection without conflicting movement. | Monitor requests; grant safe passage; coordinate signals; prevent conflicting movements. |
+| 062 — **Warehouse robot fleet** | Multiple robots share routes and work assignments. | Assign jobs; reserve paths; coordinate movement; release resources. |
+| 063 — **Multi-floor elevator dispatch** | Multiple elevators coordinate requests and service priorities. | Accept requests; assign elevator; prioritize stops; manage doors; balance service. |
+| 064 — **Factory station routing** | Products move through multiple shared production stations. | Route products; allocate stations; manage queues; track completion. |
+| 065 — **Emergency triage allocator** | Patients are prioritized and resources allocated by urgency. | Receive patients; classify urgency; allocate resources; escalate critical cases. |
+| 066 — **Multi-pump water network** | Pumps share demand while balancing capacity and failures. | Monitor demand; allocate pumps; balance capacity; isolate failures. |
+| 067 — **Airport baggage routing** | Baggage is routed to destinations with misroute handling. | Identify luggage; route to destination; manage conveyor conflicts; handle misrouting. |
+| 068 — **Multi-conveyor mine** | Multiple conveyors and crushers coordinate material flow. | Allocate routes; coordinate crushers; prevent overload; recover blocked routes. |
+| 069 — **Multi-zone climate control** | Zones share heating/cooling capacity while meeting local demand. | Monitor zones; allocate capacity; regulate climate; handle sensor failures. |
+| 070 — **Distributed production facility** | Independent production stations coordinate shared resources. | Coordinate work cells; allocate resources; synchronize output; recover from failures. |
+
+## Certification 08 — Advanced Control
+
+Priority, preemption, interlocks, and arbitration.
+
+| Level | End result | Required steps |
+|---|---|---|
+| 071 — **Priority elevator dispatch** | Emergency and normal requests compete for elevator service. | Rank requests; assign elevators; handle emergencies; rebalance workload. |
+| 072 — **Operator override machine** | Authorized overrides coexist with automatic operation and safety interlocks. | Monitor automatic operation; accept authorized override; enforce interlocks; restore control. |
+| 073 — **Multi-pack battery manager** | Battery packs are balanced and defective packs isolated. | Monitor charge; balance packs; isolate defective packs; prioritize charging. |
+| 074 — **Railway crossing controller** | Rail and road traffic are coordinated safely. | Detect approaching trains; secure crossing; verify barriers; restore road traffic. |
+| 075 — **Robotic cell emergency stop** | Robots operate within exclusion zones and stop safely on emergency. | Coordinate robots; enforce zones; respond to stop; inspect before restart. |
+| 076 — **Load-balancing power controller** | Critical loads are preserved during capacity shortages. | Monitor loads; prioritize circuits; shed noncritical loads; restore capacity safely. |
+| 077 — **Mine ventilation controller** | Ventilation responds to gas and airflow readings with safe escalation. | Monitor gases and airflow; regulate fans; handle sensor disagreement; trigger evacuation conditions. |
+| 078 — **Industrial furnace controller** | A furnace follows safe startup, heating, and shutdown behavior. | Validate startup; control heating; monitor combustion; handle flame failure; shut down safely. |
+| 079 — **Autonomous intersection controller** | Vehicles reserve paths through an intersection without collision. | Process requests; reserve paths; avoid collisions; handle emergency vehicles. |
+| 080 — **Power grid fault isolation** | Faulted grid sections are isolated while critical supply is preserved. | Detect abnormal conditions; isolate affected sections; maintain critical supply; verify restoration. |
+
+## Certification 09 — Systems Engineering
+
+Concurrent FSMs, synchronization, distributed messages, and invariants.
+
+| Level | End result | Required steps |
+|---|---|---|
+| 081 — **Synchronized production pair** | Two machines coordinate work and transfer only when both are ready. | Coordinate startup; synchronize processing; prevent premature transfer; recover from delays. |
+| 082 — **Distributed warehouse controllers** | Controllers exchange requests and reconcile conflicting reservations. | Exchange requests; synchronize inventory; resolve conflicts; recover from lost messages. |
+| 083 — **Chemical processing plant** | Multiple processing stages maintain process constraints and safe shutdown. | Coordinate stages; enforce conditions; monitor safety; manage shutdowns. |
+| 084 — **Autonomous mining fleet** | Vehicles coordinate loading, routes, unloading, and breakdown recovery. | Assign vehicles; manage routes; coordinate loading/unloading; handle breakdowns. |
+| 085 — **Life-support monitoring network** | A network prioritizes alarms and escalates communication failures. | Monitor devices; prioritize alarms; detect communication failure; trigger safe escalation. |
+| 086 — **Automated shipping terminal** | Cranes and yard systems coordinate container movement. | Coordinate cranes; assign containers; manage yard capacity; prevent collisions; track shipments. |
+| 087 — **Redundant power management** | Power sources synchronize and transfer loads safely. | Synchronize sources; detect failures; transfer load; prevent unstable switching. |
+| 088 — **Autonomous factory cells** | Independent work cells coordinate schedules and recover locally. | Schedule work; exchange signals; synchronize output; recover individual cells. |
+| 089 — **Emergency response network** | Incidents are classified and resources coordinated. | Detect incidents; classify severity; allocate resources; coordinate responses; escalate unresolved incidents. |
+| 090 — **Partition-tolerant control network** | Critical local operation continues during partial network failure. | Detect partitions; preserve local operation; manage stale data; resynchronize safely. |
+
+## Certification 10 — Master Engineer
+
+Integrated systems, adversarial events, cascading failures, and stability.
+
+| Level | End result | Required steps |
+|---|---|---|
+| 091 — **Autonomous underground mine** | Mine subsystems coordinate personnel access, ventilation, conveyors, and emergencies. | Coordinate ventilation; control access; route material; monitor equipment; execute emergency procedures. |
+| 092 — **Automated shipping port** | A port coordinates vessels, cranes, containers, and yard storage. | Schedule arrivals; allocate cranes; route containers; manage storage; coordinate departures. |
+| 093 — **Smart city infrastructure** | City systems coordinate traffic, utilities, lighting, and emergency demand. | Coordinate traffic; manage lighting; balance water and power; prioritize emergency services. |
+| 094 — **Autonomous mineral processing operation** | Mining, hauling, crushing, separation, and stockpiling operate as one system. | Coordinate excavation; haul material; crush; separate; stockpile; manage safety. |
+| 095 — **Hospital infrastructure network** | Critical infrastructure systems coordinate under normal and emergency conditions. | Coordinate power; manage environmental controls; monitor medical equipment; escalate emergencies. |
+| 096 — **Resilient regional electrical grid** | Generation, storage, transmission, and load control survive faults. | Coordinate generation; manage storage; balance load; isolate transmission faults; restore safely. |
+| 097 — **Multi-failure industrial complex** | Multiple simultaneous failures are isolated while critical operations continue. | Detect faults; prioritize safety; isolate failures; maintain critical services; recover independently. |
+| 098 — **Underground transportation network** | Vehicles, tunnels, stations, and passengers are coordinated safely. | Coordinate vehicles; reserve tunnel segments; manage stations; control passenger flow; evacuate safely. |
+| 099 — **Self-managing industrial megafacility** | A large facility resolves competing demands and cascading failures. | Coordinate subsystems; arbitrate resources; maintain global safety; recover from cascading failures; prove stability. |
+| 100 — **Master systems integration challenge** | Deliver an integrated facility controller that satisfies all operational contracts under prolonged operation, injected faults, and recovery cycles. | Coordinate all subsystems; enforce safety invariants; arbitrate shared resources; withstand simultaneous and cascading faults; recover safely; demonstrate stable operation across extended simulation. |
+
+---
+
+# Appendix B — UI Mockups & Visual References
+
+Concept artwork generated to communicate the intended visual language. These images are illustrative references, not production UI assets or pixel-perfect implementation specifications.
+
+- **Figure B1** — Engineering workstation: canvas, node palette, inspector, requirements, and minimap.
+- **Figure B2** — Alternate editor direction: warm technical canvas, dark chrome, and node properties.
+- **Figure B3** — Concept overview: campaign, gameplay loop, simulator feedback, and visual direction.
+- **Figure B4** — Visual identity and campaign overview poster.
+
+> The corresponding images are embedded in `FSM_Architect_Game_Design_and_Technical_Specification.docx` / `.pdf` in this folder.
