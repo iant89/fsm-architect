@@ -195,7 +195,7 @@ export const CERTIFICATIONS: CertificationMeta[] = [
       'Emergency response network',
       'Partition-tolerant control network',
     ],
-    playable: false,
+    playable: true,
   },
   {
     index: 10,
