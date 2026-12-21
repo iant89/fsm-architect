@@ -1292,7 +1292,8 @@ kbd {
   flex: none;
 }
 
-/* sandbox panel */
+/* sandbox panel — collapsible (click the title) and draggable (grab the
+   header). Once dragged, `--sandbox-x/y` hold the position inside the canvas. */
 .sandbox-panel {
   position: absolute;
   left: 12px;
@@ -1305,16 +1306,75 @@ kbd {
   box-shadow: var(--shadow-md);
   z-index: 25;
 }
+.sandbox-panel.dragged {
+  left: var(--sandbox-x);
+  right: auto;
+  top: var(--sandbox-y);
+  bottom: auto;
+  width: min(248px, calc(100% - 16px));
+}
+.sandbox-panel.dragging {
+  z-index: 35;
+  box-shadow: var(--shadow-lg);
+  transition: none;
+}
 .sandbox-panel-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--faint);
   margin-bottom: 8px;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.sandbox-panel.dragging .sandbox-panel-head {
+  cursor: grabbing;
+}
+.sandbox-panel.collapsed .sandbox-panel-head {
+  margin-bottom: 0;
+}
+.sandbox-panel-grip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--faint);
+  opacity: 0.8;
+}
+.sandbox-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  margin: -2px 0;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.sandbox-panel-title:hover {
+  color: var(--ink-2);
+  background: rgba(50, 59, 68, 0.55);
+}
+.sandbox-panel-chevron {
+  flex: none;
+  transform: rotate(90deg);
+  transition: transform 0.16s ease;
+}
+.sandbox-panel.collapsed .sandbox-panel-chevron {
+  transform: none;
 }
 .sandbox-events {
   display: flex;
@@ -2221,6 +2281,17 @@ kbd {
 }
 
 @media (max-width: 900px) {
+  /* The inject panel sits inside the (off-canvas) palette, so it's static
+     there and follows the drawer instead of floating over the canvas. */
+  .sandbox-panel,
+  .sandbox-panel.dragged {
+    position: static;
+    width: auto;
+  }
+  .sandbox-panel-head {
+    cursor: default;
+    touch-action: auto;
+  }
   .palette {
     position: fixed;
     top: 52px;
@@ -2288,9 +2359,6 @@ kbd {
     justify-content: center;
     width: calc(100% - 16px);
   }
-  .sandbox-panel {
-    bottom: 124px;
-  }
 }
 
 @media (max-width: 640px) {
@@ -2308,11 +2376,6 @@ kbd {
   }
   .dock-scenario {
     width: 132px;
-  }
-  .sandbox-panel {
-    left: 8px;
-    right: 8px;
-    width: auto;
   }
 }
 
