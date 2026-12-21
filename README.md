@@ -76,12 +76,20 @@ npm run build     # typecheck + production build
   gas-band mine ventilation with evacuation latching, a sensor-gated furnace
   startup sequence, single-reservation autonomous intersection control with
   emergency revocation, and power-grid fault isolation with tie-line feed.
+- **Certification 09 — Systems Engineering** ✅ levels 81–90: a both-ready
+  production handshake, distributed warehouse arbitration with ack watchdog
+  resends, a constraint-tripping chemical plant, a two-truck mining fleet
+  sharing one loader, life-support alarm prioritization with silence
+  escalation, crane/yard capacity coordination, redundant power with
+  anti-flap dwell, three synchronized factory cells, severity-based
+  emergency dispatch with preemption and escalation, and an epoch-checked
+  partition-tolerant control network.
 - **Sandbox Laboratory** ✅ — freeform bench with manual event injection.
 - **Phase 5 — Presentation polish** partial: signal-palette styling per the
   art bible, wire flow animation during simulation, synthesized UI sounds
   (WebAudio, no assets), reduced-motion support. Menu/campaign/briefing
   screens included.
-- **Phases 6–7** (Certifications 09–10, concurrency, community) — planned;
+- **Phases 6–7** (Certification 10, concurrency, community) — planned;
   campaign map shows all ten certifications with locked levels pending.
 
 ## Architecture
