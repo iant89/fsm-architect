@@ -69,12 +69,19 @@ npm run build     # typecheck + production build
   station routing, triage allocation with critical preemption, demand-band
   pump networks, priority baggage sorting, a three-stage conveyor mine,
   multi-zone climate allocation, and a distributed two-cell facility.
+- **Certification 08 — Advanced Control** ✅ levels 71–80: priority dispatch
+  with per-class pending slots, operator override interlocks, weakest-first
+  battery balancing, railway crossing sequencing, a robotic cell with zone
+  pauses and an inspected e-stop restart, capacity-priority power shedding,
+  gas-band mine ventilation with evacuation latching, a sensor-gated furnace
+  startup sequence, single-reservation autonomous intersection control with
+  emergency revocation, and power-grid fault isolation with tie-line feed.
 - **Sandbox Laboratory** ✅ — freeform bench with manual event injection.
 - **Phase 5 — Presentation polish** partial: signal-palette styling per the
   art bible, wire flow animation during simulation, synthesized UI sounds
   (WebAudio, no assets), reduced-motion support. Menu/campaign/briefing
   screens included.
-- **Phases 6–7** (Certifications 08–10, concurrency, community) — planned;
+- **Phases 6–7** (Certifications 09–10, concurrency, community) — planned;
   campaign map shows all ten certifications with locked levels pending.
 
 ## Architecture

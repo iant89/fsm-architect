@@ -177,7 +177,7 @@ export const CERTIFICATIONS: CertificationMeta[] = [
       'Autonomous intersection controller',
       'Power grid fault isolation',
     ],
-    playable: false,
+    playable: true,
   },
   {
     index: 9,
