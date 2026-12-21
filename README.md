@@ -51,12 +51,15 @@ npm run build     # typecheck + production build
 - **Certification 03 — Industrial Automation** ✅ levels 21–30: multi-stage
   sequences, quality gates with reject/rework loops, and safety interlocks,
   each proven solvable by behavioral reference tests.
+- **Certification 04 — Time & Scheduling** ✅ levels 31–40: virtual-clock
+  timers throughout — hold-open delays, exit countdowns, inactivity
+  watchdogs, retry backoff with attempt limits, and staged shutdowns.
 - **Sandbox Laboratory** ✅ — freeform bench with manual event injection.
 - **Phase 5 — Presentation polish** partial: signal-palette styling per the
   art bible, wire flow animation during simulation, synthesized UI sounds
   (WebAudio, no assets), reduced-motion support. Menu/campaign/briefing
   screens included.
-- **Phases 6–7** (Certifications 04–10, concurrency, community) — planned;
+- **Phases 6–7** (Certifications 05–10, concurrency, community) — planned;
   campaign map shows all ten certifications with locked levels pending.
 
 ## Architecture
